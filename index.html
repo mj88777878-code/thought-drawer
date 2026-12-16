@@ -639,10 +639,10 @@ html:not([data-theme="dark"]) .sync{color:#6f4f45;text-shadow:0 0 6px rgba(255,2
 /* ════ 모바일: 빠른 입력은 화면 맨 아래(칸 선택 포함) · 연필 버튼 잘 보이게 ════ */
 .quick-dock{display:none}
 .iconbtn svg{display:block}
-html:not([data-theme="dark"]) .top #editDrawerBtn,html:not([data-theme="dark"]) #qMore{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;
+html:not([data-theme="dark"]) .top :is(#editDrawerBtn,[data-cid="editDrawerBtn"]),html:not([data-theme="dark"]) #qMore{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;
   background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);border:0;transition:background .2s,color .2s}
-html:not([data-theme="dark"]) .top #editDrawerBtn[hidden]{display:none}
-html:not([data-theme="dark"]) .top #editDrawerBtn:hover,html:not([data-theme="dark"]) #qMore:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);text-decoration:none}
+html:not([data-theme="dark"]) .top :is(#editDrawerBtn,[data-cid="editDrawerBtn"])[hidden]{display:none}
+html:not([data-theme="dark"]) .top :is(#editDrawerBtn,[data-cid="editDrawerBtn"]):hover,html:not([data-theme="dark"]) #qMore:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);text-decoration:none}
 @media (max-width:760px){
   .quick-dock{display:block;flex:none;padding:0 0 calc(8px + env(safe-area-inset-bottom))}
   html:not([data-theme="dark"]) main{margin-bottom:10px}
@@ -846,11 +846,14 @@ html:not([data-theme="dark"]) .book.opening::before{opacity:0}
   html .app .quick-dock .quick .btn{padding:0 14px}
 }
 /* 쪽 제목 = 새 메모 쓰기 버튼 */
-html:not([data-theme="dark"]) #title{cursor:pointer;-webkit-user-select:none;user-select:none}
-html:not([data-theme="dark"]) #title::after{content:"+";display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;vertical-align:3px;
+html:not([data-theme="dark"]) :is(#title,[data-cid="title"]){cursor:pointer;-webkit-user-select:none;user-select:none}
+html:not([data-theme="dark"]) :is(#title,[data-cid="title"])::after{content:"+";display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;vertical-align:3px;
   border-radius:50%;font:400 15px/1 var(--sys);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);transition:background .2s}
-html:not([data-theme="dark"]) #title:hover::after,html:not([data-theme="dark"]) #title:active::after{background:color-mix(in srgb,var(--accent) 24%,transparent)}
-html:not([data-theme="dark"]) .view-toc #title::after,html:not([data-theme="dark"]) #title.no-add::after{display:none}
+html:not([data-theme="dark"]) :is(#title,[data-cid="title"]):hover::after,html:not([data-theme="dark"]) :is(#title,[data-cid="title"]):active::after{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+html:not([data-theme="dark"]) .view-toc :is(#title,[data-cid="title"])::after,html:not([data-theme="dark"]) :is(#title,[data-cid="title"]).no-add::after{display:none}
+/* 연필 버튼: 쪽 제목 줄 가운데에 맞춤 */
+html:not([data-theme="dark"]) .top{align-items:flex-start}
+html:not([data-theme="dark"]) .top :is(#editDrawerBtn,[data-cid="editDrawerBtn"]){margin-top:-6px;flex:none;align-self:flex-start}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1385,7 +1388,7 @@ function pageClone(){   /* 지금 보이는 쪽을 그대로 복사(입력칸·i
   const m=document.querySelector("main"), f=document.createElement("div");f.className="leaf-pg";
   const sc=scroller();if(sc&&sc.scrollTop)f.style.marginTop=(-sc.scrollTop)+"px";
   [...($("#pageScroll")||m).children].forEach(c=>{if(c.matches(".quick,.leaf,.leaf-under,.cast"))return;
-    const k=c.cloneNode(true);k.removeAttribute("id");k.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));f.appendChild(k)});
+    const k=c.cloneNode(true);k.removeAttribute("id");k.querySelectorAll("[id]").forEach(x=>{x.setAttribute("data-cid",x.id);x.removeAttribute("id")});f.appendChild(k)});
   return f;
 }
 function makeLeaf(content){
@@ -1398,7 +1401,7 @@ function makeLeaf(content){
 /* p: 0 = 오른쪽에 펼쳐진 상태, 1 = 왼쪽으로 완전히 넘어간 상태 */
 function setFlip(p){
   if(!flip)return;flip.p=p;
-  flip.leaf.style.transform=`perspective(1700px) rotateY(${(-180*p).toFixed(2)}deg)`;
+  flip.leaf.style.transform=`perspective(3200px) rotateY(${(-180*p).toFixed(2)}deg)`;
   flip.shade.style.opacity=Math.min(1,p*1.7).toFixed(3);
   flip.cast.style.opacity=(Math.sin(Math.PI*Math.max(0,Math.min(1,p)))*.9).toFixed(3);
 }
