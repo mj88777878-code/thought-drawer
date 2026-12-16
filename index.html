@@ -822,6 +822,29 @@ html:not([data-theme="dark"]) .book.opening::before{opacity:0}
   html:not([data-theme="dark"]) .cab-foot .more-panel>.ghost:active{background:rgba(120,90,80,.08)}
   @keyframes menuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 }
+/* ════ 모바일: 다이어리를 아래까지 길게 · 빠른 입력은 종이 위에 떠 있게 · 제목은 글자만, 검색만 도형 ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .app{position:relative}
+  html:not([data-theme="dark"]) main{margin-bottom:calc(8px + env(safe-area-inset-bottom))}
+  html:not([data-theme="dark"]) .quick-dock{position:absolute;z-index:20;left:22px;right:40px;bottom:calc(28px + env(safe-area-inset-bottom));margin:0;padding:0}
+  html .app .quick-dock .quick{background:#fffdf9;border:1px solid rgba(110,80,70,.16);
+    box-shadow:0 8px 22px rgba(70,40,30,.22),0 1px 0 rgba(255,255,255,.9) inset}
+  html:not([data-theme="dark"]) .page-scroll{padding-bottom:84px}
+  html:not([data-theme="dark"]) .page-scroll::after{content:"";display:block;flex:none;height:1px}
+  /* 제목: 도형 없이 글자만 */
+  html:not([data-theme="dark"]) .headrow{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:2px 0 0 4px;margin:0 30px 10px 0}
+  html:not([data-theme="dark"]) .headrow .brand h1{font-size:21px;text-shadow:0 0 10px rgba(255,250,245,.95),0 0 2px rgba(255,250,245,.9)}
+  html:not([data-theme="dark"]) .headrow .brand::before{text-shadow:0 0 6px rgba(255,250,245,.95)}
+  /* 검색: 도형 */
+  html:not([data-theme="dark"]) .quick-slot .search{height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.85);
+    background-color:rgba(255,251,247,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 6px 16px rgba(60,35,25,.16)}
+}
+@media (max-width:760px){
+  html .app .quick-dock .quick #qDrawer{max-width:36%;font-size:13px;padding:0 4px 0 10px}
+  html .app .quick-dock .quick input{font-size:14.5px}
+  html .app .quick-dock .quick .btn{padding:0 14px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
