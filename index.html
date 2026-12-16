@@ -757,6 +757,12 @@ html:not([data-theme="dark"]) .note{grid-template-columns:minmax(0,1fr)!importan
 html:not([data-theme="dark"]) .note::before{display:none!important}
 html:not([data-theme="dark"]) .note>*{grid-column:1;min-width:0;overflow-wrap:anywhere}
 .bc-art span,html:not([data-theme="dark"]) .cover-art span{padding:0 6px}
+/* 오른쪽 인덱스 탭은 영어 이름만 */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main>.drawers .drawer .name em.ko,html:not([data-theme="dark"]) main>.drawers .drawer .count{display:none!important}
+  html:not([data-theme="dark"]) main>.drawers .drawer .name{font-size:12.5px;letter-spacing:.03em}
+  html:not([data-theme="dark"]) main>.drawers.many .drawer .name{font-size:10.5px;letter-spacing:0}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
