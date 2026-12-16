@@ -763,6 +763,21 @@ html:not([data-theme="dark"]) .note>*{grid-column:1;min-width:0;overflow-wrap:an
   html:not([data-theme="dark"]) main>.drawers .drawer .name{font-size:12.5px;letter-spacing:.03em}
   html:not([data-theme="dark"]) main>.drawers.many .drawer .name{font-size:10.5px;letter-spacing:0}
 }
+/* ════ 모바일: 제목·검색을 다이어리 위 종이 이름표로 ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .headrow{align-items:flex-end;gap:6px;padding:0 0 0 24px;margin-top:2px;position:relative;z-index:2}
+  html:not([data-theme="dark"]) .headrow .brand{background:var(--bg);border-radius:12px 12px 0 0;padding:7px 16px 5px;margin:0;
+    box-shadow:0 -3px 10px rgba(60,35,25,.14);position:relative}
+  html:not([data-theme="dark"]) .headrow .brand::after{content:"";position:absolute;right:-10px;bottom:0;width:10px;height:10px;
+    background:radial-gradient(circle at 100% 0,transparent 9.5px,var(--bg) 10px)}
+  html:not([data-theme="dark"]) .headrow .brand .mono,html:not([data-theme="dark"]) .headrow .brand>small,html:not([data-theme="dark"]) .headrow .brand::before{font-size:9.5px;line-height:1}
+  html:not([data-theme="dark"]) .headrow .brand h1{font-size:19px;line-height:1.2;text-shadow:none;color:var(--ink)}
+  html:not([data-theme="dark"]) .headrow .quick-slot{flex:1;min-width:0;padding-bottom:5px;padding-right:4px}
+  html:not([data-theme="dark"]) .quick-slot .search{height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.7);
+    background:rgba(255,252,248,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a6a68' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") 11px 50%/15px no-repeat;
+    padding:0 12px 0 32px;font-size:13.5px;box-shadow:0 2px 8px rgba(60,35,25,.12)}
+  html:not([data-theme="dark"]) .cab-foot{margin-bottom:8px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1396,6 +1411,7 @@ placeQuick();mq.addEventListener("change",placeQuick);
 function placeSearch(){
   const sr=$("#search"), slot=$("#quickSlot"), cab=document.querySelector(".cabinet");if(!sr||!slot||!cab)return;
   if(mq.matches){if(sr.parentNode!==slot)slot.appendChild(sr)}else if(sr.parentNode!==cab)cab.appendChild(sr);
+  sr.placeholder=mq.matches?"메모 검색":"제목, 내용, 태그 검색";
 }
 placeSearch();mq.addEventListener("change",placeSearch);
 /* 모바일: 칸 이름표(인덱스 탭)는 다이어리 오른쪽 옆면에 세로로 */
