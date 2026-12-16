@@ -906,6 +906,20 @@ html dialog.confirm-dlg{position:fixed;inset:0;margin:auto;width:min(86vw,340px)
   padding:0;border:0;border-radius:16px;background:transparent;box-shadow:none;overflow:visible}
 html dialog.confirm-dlg .cf-btns button:focus{outline:none}
 html dialog.confirm-dlg .cf-btns button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:2px}
+/* ════ 모바일: 스프링 → 하드커버 제본 속지 ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main::before{display:none!important}
+  html:not([data-theme="dark"]) main{padding:0 10px 12px 9px;border-radius:5px 14px 14px 5px;
+    box-shadow:0 20px 34px var(--shadow),inset 0 0 0 1px rgba(255,255,255,.18),inset 5px 0 6px -3px rgba(0,0,0,.35)}
+  html:not([data-theme="dark"]) .page-scroll{border-radius:1px 6px 6px 1px;padding-left:30px;
+    background:linear-gradient(to right,rgba(70,40,30,.30),rgba(70,40,30,.10) 9px,rgba(70,40,30,.03) 22px,transparent 40px),
+      linear-gradient(to right,transparent calc(100% - 3px),rgba(70,40,30,.05)),var(--bg)!important}
+  .leaf-under,.leaf,.cast{inset:0 10px 12px 9px!important}
+  .leaf-front,.leaf-under{border-radius:1px 6px 6px 1px!important;
+    background:linear-gradient(to right,rgba(70,40,30,.30),rgba(70,40,30,.10) 9px,rgba(70,40,30,.03) 22px,transparent 40px),var(--bg)!important}
+  .leaf-front .page-scroll,.leaf-under .page-scroll{background:transparent!important}
+  html:not([data-theme="dark"]) .quick-dock{left:14px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
