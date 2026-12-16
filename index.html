@@ -583,6 +583,22 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
   .vpage h2{font-size:30px}
 }
 @media (prefers-reduced-motion:reduce){html body dialog.sheet[open],html body dialog.sheet.closing{animation:none}}
+/* ════ 모바일: 다이어리 종이 크기 고정(안쪽만 스크롤) · 링은 넘어가는 종이 위에 ════ */
+.page-scroll{display:contents}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) body{height:100dvh;overflow:hidden}
+  html:not([data-theme="dark"]) .window{height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
+  html:not([data-theme="dark"]) .app{display:flex;flex-direction:column;flex:1;min-height:0;gap:0}
+  html:not([data-theme="dark"]) .cabinet{flex:none}
+  html:not([data-theme="dark"]) main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:visible;padding:0;margin-bottom:calc(16px + env(safe-area-inset-bottom))}
+  html:not([data-theme="dark"]) .page-scroll{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    touch-action:pan-y;padding:22px 16px 12px 38px;scrollbar-width:none}
+  html:not([data-theme="dark"]) .page-scroll::-webkit-scrollbar{display:none}
+  html:not([data-theme="dark"]) .page-scroll>*{flex-shrink:0}
+  html:not([data-theme="dark"]) .page-scroll>.quick{margin-top:auto;bottom:0;margin-bottom:0}
+  html:not([data-theme="dark"]) main::before{z-index:7}
+}
+@media (max-width:760px){html:not([data-theme="dark"]) .cabinet>*{flex:0 0 auto}html:not([data-theme="dark"]) .cabinet .search{flex:0 0 auto;height:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -650,6 +666,7 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
     </aside>
 
     <main>
+      <div class="page-scroll" id="pageScroll">
       <div class="top">
         <div>
           <h2 id="title">전체</h2>
@@ -670,6 +687,7 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
         <input id="qText" placeholder="떠오른 한 줄" aria-label="빠른 기록">
         <button class="ghost iconbtn" id="qMore" type="button" aria-label="자세히 쓰기" title="자세히 쓰기(내용·목표일)">✎</button>
         <button class="btn" id="qAdd">서랍에 넣기</button>
+      </div>
       </div>
     </main>
   </div>
@@ -1095,9 +1113,11 @@ const PAGES=()=>["toc",...DRAWERS.map(d=>d.id)];
 const noMotion=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 let flip=null, justDragged=false, lastFlip=0;
 function applyView(v){view=v;tagF="";try{localStorage.setItem("thought-drawer-view",v)}catch(e){}render()}
-function pageClone(){   /* 지금 보이는 쪽을 그대로 복사(입력칸·id 제외) */
+function scroller(){const ps=$("#pageScroll");return ps&&getComputedStyle(ps).display!=="contents"?ps:null}
+function pageClone(){   /* 지금 보이는 쪽을 그대로 복사(입력칸·id 제외), 스크롤 위치도 그대로 */
   const m=document.querySelector("main"), f=document.createElement("div");f.className="leaf-pg";
-  [...m.children].forEach(c=>{if(c.matches(".quick,.leaf,.leaf-under,.cast"))return;
+  const sc=scroller();if(sc&&sc.scrollTop)f.style.marginTop=(-sc.scrollTop)+"px";
+  [...($("#pageScroll")||m).children].forEach(c=>{if(c.matches(".quick,.leaf,.leaf-under,.cast"))return;
     const k=c.cloneNode(true);k.removeAttribute("id");k.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));f.appendChild(k)});
   return f;
 }
@@ -1117,22 +1137,24 @@ function setFlip(p){
 }
 function beginFlip(dir,to){   /* dir 1: 다음 쪽(앞으로), -1: 이전 쪽 */
   const m=document.querySelector("main"), from=view, cast=document.createElement("div");cast.className="cast";
-  let leaf, under=null;if(!mq.matches)m.scrollTop=0;
-  if(dir>0){leaf=makeLeaf(pageClone());applyView(to);m.append(leaf,cast)}
+  let leaf, under=null;const sc=scroller();if(!sc)m.scrollTop=0;
+  if(dir>0){leaf=makeLeaf(pageClone());applyView(to);if(sc)sc.scrollTop=0;m.append(leaf,cast)}
   else{under=document.createElement("div");under.className="leaf-under";under.appendChild(pageClone());m.append(under);
-    applyView(to);leaf=makeLeaf(pageClone());m.append(cast,leaf)}
+    applyView(to);if(sc)sc.scrollTop=0;leaf=makeLeaf(pageClone());m.append(cast,leaf)}
   flip={dir,leaf,under,cast,from,to,w:m.clientWidth,shade:leaf.querySelector(".leaf-shade")};lastFlip=performance.now();
   setFlip(dir>0?0:1);
 }
 function endFlip(done,dur){
-  if(!flip||flip.ending)return;const f=flip;f.ending=true;dur=dur||.62;
+  if(!flip||flip.ending)return;const f=flip;f.ending=true;dur=dur||.5;
   const tr=dur+"s cubic-bezier(.22,.61,.36,1)";
   f.leaf.style.transition="transform "+tr;f.shade.style.transition="opacity "+tr;f.cast.style.transition="opacity "+tr;
   const target=f.dir>0?(done?1:0):(done?0:1);
   requestAnimationFrame(()=>requestAnimationFrame(()=>setFlip(target)));
-  setTimeout(()=>{f.leaf.remove();f.cast.remove();if(f.under)f.under.remove();flip=null;lastFlip=performance.now();if(!done)applyView(f.from)},dur*1000+60);
+  f.cleanup=()=>{if(f.cleaned)return;f.cleaned=true;clearTimeout(f.timer);f.leaf.remove();f.cast.remove();if(f.under)f.under.remove();
+    if(flip===f)flip=null;lastFlip=performance.now();if(!done)applyView(f.from)};
+  f.timer=setTimeout(f.cleanup,dur*1000+40);
 }
-function autoFlip(dir,to){beginFlip(dir,to);endFlip(true,.95)}
+function autoFlip(dir,to){beginFlip(dir,to);endFlip(true,.8)}
 const book=$("#book"), bookCover=book.querySelector(".book-cover");
 function openBook(){if(book.classList.contains("opening"))return;if(view!=="toc")applyView("toc");book.classList.add("opening");try{sessionStorage.setItem("td-opened","1")}catch(e){}
   setTimeout(()=>{book.hidden=true;document.body.style.overflow=""},1150)}
@@ -1147,7 +1169,8 @@ function closeBook(){book.classList.add("opening");book.hidden=false;document.bo
   /* 손가락으로 종이 잡고 넘기기 */
   const m=document.querySelector("main");let st=null;
   m.addEventListener("pointerdown",e=>{
-    st=null;if(!mq.matches||flip||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
+    st=null;if(flip&&flip.ending&&flip.cleanup)flip.cleanup();   /* 앞 종이가 아직 내려앉는 중이면 바로 정리하고 다음 넘김 받기 */
+    if(!mq.matches||flip||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
     if(e.target.closest("input,textarea,select,.quick"))return;
     st={x:e.clientX,y:e.clientY,id:e.pointerId,on:false,lx:e.clientX,lt:performance.now(),vx:0};
   });
@@ -1165,17 +1188,18 @@ function closeBook(){book.classList.add("opening");book.hidden=false;document.bo
       st.on=true;st.dir=dir;justDragged=true;try{m.setPointerCapture(e.pointerId)}catch(_){}
       beginFlip(dir,P[j]);
     }
-    const now=performance.now();st.vx=(e.clientX-st.lx)/Math.max(1,now-st.lt);st.lx=e.clientX;st.lt=now;
+    const now=performance.now();(st.hist||(st.hist=[])).push([now,e.clientX]);while(st.hist.length>2&&now-st.hist[0][0]>100)st.hist.shift();
+    const h0=st.hist[0];st.vx=(e.clientX-h0[1])/Math.max(16,now-h0[0]);   /* 최근 0.1초 평균 속도 */
     const w=flip.w*.85;
     st.tp=Math.max(0,Math.min(1,st.dir>0?-dx/w:1-dx/w));
-    if(!st.raf){const s=st;const step=()=>{if(!flip||st!==s||flip.ending)return;setFlip(flip.p+(s.tp-flip.p)*.28);s.raf=requestAnimationFrame(step)};s.raf=requestAnimationFrame(step)}   /* 손가락을 살짝 늦게 따라가며 매끄럽게 */
+    if(!st.raf){const s=st;const step=()=>{if(!flip||st!==s||flip.ending)return;setFlip(flip.p+(s.tp-flip.p)*.6);s.raf=requestAnimationFrame(step)};s.raf=requestAnimationFrame(step)}   /* 손가락을 살짝 늦게 따라가며 매끄럽게 */
   });
   const up=e=>{
     if(!st||e.pointerId!==st.id)return;const s=st;st=null;if(s.raf)cancelAnimationFrame(s.raf);if(!s.on||!flip)return;
-    const p=s.tp==null?flip.p:s.tp, fast=Math.abs(s.vx)>.45;
-    endFlip(s.dir>0?(p>.38||(fast&&s.vx<0)):(p<.62||(fast&&s.vx>0)));
+    const p=s.tp==null?flip.p:s.tp, fast=Math.abs(s.vx)>.25;
+    endFlip(s.dir>0?(p>.22||(fast&&s.vx<0)):(p<.78||(fast&&s.vx>0)));
   };
-  m.addEventListener("pointerup",up);m.addEventListener("pointercancel",e=>{if(st&&st.on&&flip)endFlip(false);st=null});
+  m.addEventListener("pointerup",up);m.addEventListener("pointercancel",up);
   /* 넘기다가 메모가 눌려 열리지 않게: 움직임이 있었거나 넘김 중·직후의 '누름'은 무시 */
   let dn=null, moved=0;
   m.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY};moved=0;justDragged=false},true);
@@ -1265,7 +1289,7 @@ document.addEventListener("click",e=>{
 });
 $("#search").addEventListener("input",e=>{query=e.target.value;render()});
 $("#tagBar").addEventListener("click",e=>{const b=e.target.closest("[data-tagf]");if(!b)return;tagF=tagF===b.dataset.tagf?"":b.dataset.tagf;render()});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(!b)return;tagF=tagF===b.dataset.tag?"":b.dataset.tag;render();scrollTo({top:0,behavior:"smooth"})});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(!b)return;tagF=tagF===b.dataset.tag?"":b.dataset.tag;render();scrollTo({top:0,behavior:"smooth"});const ps=scroller();if(ps)ps.scrollTop=0});
 
 /* 내보내기 / 불러오기 / 테마 */
 $("#exportBtn").onclick=()=>{
