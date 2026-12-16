@@ -667,6 +667,21 @@ html:not([data-theme="dark"]) body::before{inset:0;filter:none;opacity:1;
   html:not([data-theme="dark"]) body::before{opacity:1}
   html:not([data-theme="dark"]) .brand h1,html:not([data-theme="dark"]) .brand p,html:not([data-theme="dark"]) .cab-foot,html:not([data-theme="dark"]) .sync{text-shadow:0 0 8px rgba(255,250,245,.95),0 0 2px rgba(255,250,245,.9)}
 }
+/* ════ 표지 포커스 테두리(빨간 선) 제거 · 터치 하이라이트 제거 · 사진 위 글씨 잘 보이게 ════ */
+*{-webkit-tap-highlight-color:transparent}
+.book-cover:focus,.book-cover:focus-visible{outline:none}
+main,.page-scroll,.leaf,.leaf-under{-webkit-touch-callout:none}
+main::before{-webkit-user-select:none;user-select:none}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) body::before{
+    background:linear-gradient(rgba(255,247,240,.82),rgba(255,247,240,.62) 22%,rgba(255,247,240,.1) 40%,rgba(40,25,20,.15)),url("images/diary-bg.png") center/cover}
+  html:not([data-theme="dark"]) .brand h1{color:#3d3036}
+  html:not([data-theme="dark"]) .brand p{color:#6b5a55}
+  html:not([data-theme="dark"]) .cab-foot button,html:not([data-theme="dark"]) .cab-foot a,html:not([data-theme="dark"]) .cab-foot{color:#4a3d40}
+  html:not([data-theme="dark"]) .sync{color:#4a3d40;background:rgba(255,250,245,.78);padding:2px 9px;border-radius:999px;box-shadow:0 1px 4px rgba(60,35,25,.12)}
+  html:not([data-theme="dark"]) .search{background:rgba(255,252,248,.9)}
+}
+html:not([data-theme="dark"]) .sync{color:#4a3d40}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
