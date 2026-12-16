@@ -807,6 +807,21 @@ html:not([data-theme="dark"]) .book{isolation:isolate}
 html:not([data-theme="dark"]) .book.opening::before{opacity:0}
 .book-cover{transition:transform .72s cubic-bezier(.55,.06,.3,1)!important}
 .book.opening .bc-hint{opacity:0;transition:opacity .15s}
+/* 더보기 메뉴: 아래로 펼쳐지는 깔끔한 카드 목록 */
+.more-panel{display:contents}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .cab-foot{position:relative;z-index:40}
+  html:not([data-theme="dark"]) .more-panel{display:none}
+  html:not([data-theme="dark"]) .cab-foot.open .more-panel{display:flex;flex-direction:column;position:absolute;left:0;top:calc(100% + 6px);min-width:180px;padding:6px;
+    background:rgba(255,251,247,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.8);border-radius:14px;
+    box-shadow:0 12px 30px rgba(60,35,25,.22);animation:menuIn .16s ease-out}
+  html:not([data-theme="dark"]) .cab-foot .more-panel>.ghost{display:block!important;width:100%;text-align:left;padding:11px 12px;margin:0;border-radius:9px;
+    font-size:14.5px;font-family:var(--sys);letter-spacing:0;color:var(--ink);text-shadow:none;background:none}
+  html:not([data-theme="dark"]) .cab-foot .more-panel>.ghost[hidden]{display:none!important}
+  html:not([data-theme="dark"]) .cab-foot .more-panel>.ghost+.ghost:not([hidden]){border-top:1px solid rgba(90,60,50,.1);border-radius:0 0 9px 9px}
+  html:not([data-theme="dark"]) .cab-foot .more-panel>.ghost:active{background:rgba(120,90,80,.08)}
+  @keyframes menuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -866,11 +881,13 @@ html:not([data-theme="dark"]) .book.opening::before{opacity:0}
       <div class="cab-foot">
         <button class="ghost" id="doneBtn" aria-pressed="false">✓ 완료함 <span id="doneCount"></span></button>
         <button class="ghost" id="moreBtn" type="button" aria-expanded="false">⋯ 더보기</button>
+        <div class="more-panel" id="morePanel">
         <button class="ghost" id="exportBtn">내보내기</button>
         <button class="ghost" id="importBtn">불러오기</button>
         <button class="ghost" id="themeBtn">테마</button>
         <button class="ghost" id="coverBtn">표지 덮기</button>
         <button class="ghost" id="restoreBtn" hidden>기본 서랍 복원</button>
+        </div>
         <input type="file" id="importFile" accept="application/json" hidden>
       </div>
       <input class="search" id="search" type="search" placeholder="제목, 내용, 태그 검색" aria-label="검색">
@@ -1297,6 +1314,7 @@ $("#vPin").onclick=()=>{const n=notes.find(x=>x.id===viewId);if(!n)return;n.pin=
 $("#vDone").onclick=()=>{const n=notes.find(x=>x.id===viewId);if(!n)return;n.done=n.done?0:Date.now();dbPatch("/notes/"+n.id,{done:n.done});save();render();closeView();toast(n.done?"완료! 완료함으로 옮겼어요 ✓":"원래 서랍으로 되돌렸어요")};
 $("#dlg").addEventListener("cancel",e=>{e.preventDefault();tryClose()});
 $("#dlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("#form").requestSubmit()}});
+document.addEventListener("click",e=>{const cf=document.querySelector(".cab-foot");if(cf.classList.contains("open")&&!e.target.closest("#moreBtn")&&!e.target.closest("#themeBtn")){cf.classList.remove("open");$("#moreBtn").setAttribute("aria-expanded",false);$("#moreBtn").textContent="⋯ 더보기"}});
 $("#moreBtn").onclick=()=>{const o=document.querySelector(".cab-foot").classList.toggle("open");$("#moreBtn").setAttribute("aria-expanded",o);$("#moreBtn").textContent=o?"✕ 접기":"⋯ 더보기"};
 $("#qMore").onclick=()=>{const v=$("#qText").value.trim();openDlg(null,v);$("#fDrawer").value=$("#qDrawer").value;
   const qt=$("#qTag").value;if(qt)$("#fTags").value=qt;syncDlg();$("#qText").value=""};
