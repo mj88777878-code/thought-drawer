@@ -627,6 +627,15 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
   html:not([data-theme="dark"]) main::before{top:4px;bottom:20px}
   .leaf-under,.leaf,.cast{inset:0 14px 16px 24px}
 }
+/* ════ 직접 넣은 사진: 책표지 · 다이어리 배경 ════ */
+:root:not([data-theme="dark"]){--board:linear-gradient(rgba(70,45,35,.14),rgba(70,45,35,.14)),url("images/diary-bg.png") center/cover}
+html:not([data-theme="dark"]) body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:none;
+  background:url("images/diary-bg.png") center/cover;filter:blur(22px) saturate(.85);opacity:.32}
+.bc-art,html:not([data-theme="dark"]) .cover-art{background:url("images/cover.png") center 35%/cover}
+.bc-art span,html:not([data-theme="dark"]) .cover-art span{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.35)}
+html:not([data-theme="dark"]) .cover-art{height:210px}
+@media (max-width:760px){html:not([data-theme="dark"]) body::before{opacity:.42}}
+html:not([data-theme="dark"]) .sync{color:#6f4f45;text-shadow:0 0 6px rgba(255,248,242,.9)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
