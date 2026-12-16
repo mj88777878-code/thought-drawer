@@ -778,6 +778,20 @@ html:not([data-theme="dark"]) .note>*{grid-column:1;min-width:0;overflow-wrap:an
     padding:0 12px 0 32px;font-size:13.5px;box-shadow:0 2px 8px rgba(60,35,25,.12)}
   html:not([data-theme="dark"]) .cab-foot{margin-bottom:8px}
 }
+/* ════ 모바일: 제목+검색을 하나의 반투명 바로 정리 (이름표 모양 제거) ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .headrow{align-items:center;gap:10px;margin:0 0 10px;padding:8px 8px 8px 16px;border-radius:16px;
+    background:rgba(255,251,247,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
+    border:1px solid rgba(255,255,255,.75);box-shadow:0 6px 18px rgba(60,35,25,.14)}
+  html:not([data-theme="dark"]) .headrow .brand{background:none;box-shadow:none;border-radius:0;padding:0;margin:0}
+  html:not([data-theme="dark"]) .headrow .brand::after{display:none}
+  html:not([data-theme="dark"]) .headrow .brand::before{font-size:9.5px;letter-spacing:.08em;margin:0 0 1px;color:#a98176}
+  html:not([data-theme="dark"]) .headrow .brand h1{font-size:19px;color:var(--ink);text-shadow:none}
+  html:not([data-theme="dark"]) .headrow .quick-slot{padding:0}
+  html:not([data-theme="dark"]) .quick-slot .search{height:38px;border:0;border-radius:11px;box-shadow:inset 0 1px 3px rgba(60,35,25,.1);
+    background-color:rgba(120,90,80,.08);font-size:14px}
+  html:not([data-theme="dark"]) .quick-slot .search:focus{background-color:#fff;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
