@@ -882,6 +882,30 @@ html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name em.ko{font-size:1
   html:not([data-theme="dark"]) main>.drawers .add-tab .plus{display:block!important;font-size:20px;font-weight:300}
   html:not([data-theme="dark"]) main>.drawers .add-tab em.ko{display:none!important}
 }
+/* 칸 삭제 버튼 */
+.d-del{display:block;width:100%;margin:22px 0 6px;padding:12px;border:1px solid color-mix(in srgb,var(--c-todo,#e07a6a) 45%,transparent)!important;
+  border-radius:10px;color:var(--c-todo,#e07a6a)!important;background:color-mix(in srgb,var(--c-todo,#e07a6a) 7%,transparent);font-size:14px;text-align:center}
+.d-del[hidden]{display:none}
+/* 확인 팝업 */
+.confirm-dlg{border:0;padding:0;background:transparent;max-width:min(86vw,340px);width:100%;margin:auto}
+.confirm-dlg::backdrop{background:rgba(40,25,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.confirm-dlg[open]{animation:cfIn .18s ease-out}
+@keyframes cfIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.cf-box{background:var(--bg,#fffcf7);border-radius:16px;padding:22px 20px 16px;box-shadow:0 18px 40px rgba(40,25,20,.3);text-align:center}
+.cf-title{margin:0 0 8px;font:600 17px/1.35 var(--sys);color:var(--ink)}
+.cf-msg{margin:0 0 18px;font:400 13.5px/1.55 var(--sys);color:var(--muted)}
+.cf-msg:empty{display:none}
+.cf-btns{display:flex;gap:8px}
+.cf-btns button{flex:1;height:44px;border-radius:11px;font:500 15px var(--sys);cursor:pointer}
+.cf-no{border:1px solid var(--line)!important;background:transparent;color:var(--ink)}
+.cf-yes{border:0;background:var(--c-todo,#e07a6a);color:#fff}
+html:not([data-theme="dark"]) #ddlg .d-del{display:block;width:100%;margin:24px 0 8px;padding:13px;font:500 14.5px var(--sys);letter-spacing:0;border-radius:11px}
+html:not([data-theme="dark"]) #ddlg .d-del[hidden]{display:none}
+/* 확인 팝업은 화면 가운데 작은 카드로 (전체화면 다이얼로그 규칙 덮어쓰기) */
+html dialog.confirm-dlg{position:fixed;inset:0;margin:auto;width:min(86vw,340px);max-width:min(86vw,340px);height:fit-content;max-height:90vh;min-height:0;
+  padding:0;border:0;border-radius:16px;background:transparent;box-shadow:none;overflow:visible}
+html dialog.confirm-dlg .cf-btns button:focus{outline:none}
+html dialog.confirm-dlg .cf-btns button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1000,6 +1024,13 @@ html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name em.ko{font-size:1
     </div>
   </form>
 </dialog>
+<dialog id="cdlg" class="confirm-dlg">
+  <div class="cf-box">
+    <p class="cf-title" id="cfTitle">정말 삭제할까요?</p>
+    <p class="cf-msg" id="cfMsg"></p>
+    <div class="cf-btns"><button type="button" class="ghost cf-no" id="cfNo">취소</button><button type="button" class="cf-yes" id="cfYes">삭제</button></div>
+  </div>
+</dialog>
 <dialog id="ddlg">
   <form method="dialog" id="dform">
     <div class="dlg-bar"><button type="button" class="ghost" id="dCancel">닫기</button><h3 id="dTitle">새 카테고리 만들기</h3><button type="submit" class="btn" id="dSubmit">만들기</button></div>
@@ -1009,6 +1040,7 @@ html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name em.ko{font-size:1
     <label class="chk"><input type="checkbox" id="dTrack">목표 완료일과 완료 체크 사용</label>
     <div class="f">아이콘<div class="pick" id="dIcons"></div></div>
     <div class="f">색<div class="pick" id="dColors"></div></div>
+    <button type="button" class="ghost d-del" id="dDelete" hidden>이 칸 삭제</button>
   </form>
 </dialog>
 <dialog id="vdlg" class="sheet" aria-labelledby="vTitle">
@@ -1543,6 +1575,7 @@ function openDDlg(id){
   const curIcon=d?d.icon:ICONS[0], curColor=d?d.color:COLORS[0];
   $("#dTitle").textContent=d?"카테고리 수정":"새 카테고리 만들기";
   $("#dSubmit").textContent=d?"저장":"만들기";
+  $("#dDelete").hidden=!d;
   $("#dName").value=d?d.name:"";
   $("#dHint").value=d&&d.hint!=="직접 만든 서랍"?d.hint:"";
   $("#dTags").value=d?d.tags.join(", "):"";
@@ -1577,13 +1610,23 @@ $("#dform").addEventListener("submit",()=>{
 });
 $("#dCancel").onclick=()=>$("#ddlg").close();
 $("#editDrawerBtn").onclick=()=>{if(dmap[view])openDDlg(view)};
-const _unusedDel=()=>{
-  const d=dmap[view];if(!d)return;
+/* 다이어리 모양 확인 팝업 (Promise<boolean>) */
+function askConfirm(title,msg,yes){
+  return new Promise(res=>{
+    const dl=$("#cdlg");$("#cfTitle").textContent=title;$("#cfMsg").textContent=msg||"";$("#cfYes").textContent=yes||"삭제";
+    const done=v=>{dl.close();$("#cfYes").onclick=$("#cfNo").onclick=null;dl.oncancel=null;res(v)};
+    $("#cfYes").onclick=()=>done(true);$("#cfNo").onclick=()=>done(false);dl.oncancel=e=>{e.preventDefault();done(false)};
+    dl.showModal();setTimeout(()=>$("#cfNo").focus(),30);
+  });
+}
+$("#dDelete").onclick=()=>{const id=dEditId;$("#ddlg").close();setTimeout(()=>delDrawer(id),60)};
+const delDrawer=async(id)=>{
+  const d=dmap[id];if(!d)return;
   if(DRAWERS.length<=1){toast("서랍은 최소 하나는 있어야 해요");return}
   const rest=DRAWERS.filter(x=>x.id!==d.id);
   const to=rest.find(x=>x.id==="log")||rest[0];
   const n=notes.filter(x=>x.d===d.id).length;
-  if(!confirm("'"+d.name+"' 서랍을 삭제할까요?"+(n?" 안의 메모 "+n+"개는 '"+to.name+"' 서랍으로 옮겨져요.":"")))return;
+  if(!await askConfirm("'"+d.name+"' 칸을 삭제할까요?",(n?"안의 메모 "+n+"개는 '"+to.name+"' 칸으로 옮겨져요. ":"")+"삭제한 기본 칸은 더보기 › 기본 서랍 복원으로 되살릴 수 있어요.","삭제"))return;
   const upd={};
   notes.forEach(x=>{if(x.d===d.id){x.d=to.id;upd["notes/"+x.id+"/d"]=to.id}});
   if(d.custom){upd["drawers/"+d.id]=null;custom=custom.filter(c=>c.id!==d.id)}
