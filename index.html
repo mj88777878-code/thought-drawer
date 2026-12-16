@@ -636,6 +636,37 @@ html:not([data-theme="dark"]) body::before{content:"";position:fixed;inset:-40px
 html:not([data-theme="dark"]) .cover-art{height:210px}
 @media (max-width:760px){html:not([data-theme="dark"]) body::before{opacity:.42}}
 html:not([data-theme="dark"]) .sync{color:#6f4f45;text-shadow:0 0 6px rgba(255,248,242,.9)}
+/* ════ 모바일: 빠른 입력은 화면 맨 아래(칸 선택 포함) · 연필 버튼 잘 보이게 ════ */
+.quick-dock{display:none}
+.iconbtn svg{display:block}
+html:not([data-theme="dark"]) .top #editDrawerBtn,html:not([data-theme="dark"]) #qMore{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);border:0;transition:background .2s,color .2s}
+html:not([data-theme="dark"]) .top #editDrawerBtn[hidden]{display:none}
+html:not([data-theme="dark"]) .top #editDrawerBtn:hover,html:not([data-theme="dark"]) #qMore:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);text-decoration:none}
+@media (max-width:760px){
+  .quick-dock{display:block;flex:none;padding:0 0 calc(8px + env(safe-area-inset-bottom))}
+  html:not([data-theme="dark"]) main{margin-bottom:10px}
+  html .app .quick-dock .quick{position:relative;bottom:auto;margin:0;padding:4px;gap:4px;flex-wrap:nowrap;align-items:center;
+    border:1px solid rgba(255,255,255,.85);border-radius:999px;background:rgba(255,252,247,.94);box-shadow:0 6px 18px rgba(110,60,40,.2)}
+  html .app .quick-dock .quick::before{display:none}
+  html .app .quick-dock .quick #qTag{display:none}
+  html .app .quick-dock .quick #qDrawer{display:block;flex:none;width:auto;max-width:40%;height:36px;margin:0;padding:0 6px 0 12px;border:0;border-radius:999px;
+    background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink)}
+  html .app .quick-dock .quick input{flex:1;min-width:0;height:36px;padding:0 4px;border:0;background:transparent}
+  html .app .quick-dock .quick #qMore{flex:none;width:34px;height:34px}
+  html .app .quick-dock .quick .btn{flex:none;height:36px;padding:0 15px;border-radius:999px;font-size:14px}
+}
+/* ════ 표지 고무줄(빨간 선) 제거 · 배경 사진을 화면 전체로 ════ */
+.bc-band{display:none}
+html:not([data-theme="dark"]) .book{background:linear-gradient(rgba(40,25,20,.18),rgba(40,25,20,.3)),url("images/diary-bg.png") center/cover}
+html:not([data-theme="dark"]) .book .bc-hint{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+html:not([data-theme="dark"]) body::before{inset:0;filter:none;opacity:1;
+  background:linear-gradient(rgba(255,246,238,.28),rgba(255,246,238,0) 30%,rgba(40,25,20,.12)),url("images/diary-bg.png") center/cover}
+:root:not([data-theme="dark"]){--board:linear-gradient(rgba(78,56,46,.62),rgba(60,42,36,.7))}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) body::before{opacity:1}
+  html:not([data-theme="dark"]) .brand h1,html:not([data-theme="dark"]) .brand p,html:not([data-theme="dark"]) .cab-foot,html:not([data-theme="dark"]) .sync{text-shadow:0 0 8px rgba(255,250,245,.95),0 0 2px rgba(255,250,245,.9)}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -712,7 +743,7 @@ html:not([data-theme="dark"]) .sync{color:#6f4f45;text-shadow:0 0 6px rgba(255,2
           <h2 id="title">전체</h2>
           <div class="sub" id="sub"></div>
         </div>
-        <button class="ghost iconbtn" id="editDrawerBtn" hidden aria-label="카테고리 수정" title="카테고리 수정">✎</button>
+        <button class="ghost iconbtn" id="editDrawerBtn" hidden aria-label="카테고리 수정" title="카테고리 수정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
       </div>
 
       <div class="stats" id="stats"></div>
@@ -725,11 +756,12 @@ html:not([data-theme="dark"]) .sync{color:#6f4f45;text-shadow:0 0 6px rgba(255,2
         <select id="qDrawer" aria-label="넣을 카테고리"></select>
         <select id="qTag" aria-label="태그"></select>
         <input id="qText" placeholder="떠오른 한 줄" aria-label="빠른 기록">
-        <button class="ghost iconbtn" id="qMore" type="button" aria-label="자세히 쓰기" title="자세히 쓰기(내용·목표일)">✎</button>
+        <button class="ghost iconbtn" id="qMore" type="button" aria-label="자세히 쓰기" title="자세히 쓰기(내용·목표일)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
         <button class="btn" id="qAdd">서랍에 넣기</button>
       </div>
       </div>
     </main>
+    <div class="quick-dock" id="quickDock"></div>
   </div>
 </div>
 
@@ -1000,7 +1032,7 @@ function render(){
   document.querySelector("main").style.setProperty("--cur",d?`var(${d.color})`:"var(--accent)");
   $("#sub").textContent=d?d.hint:isDone?"완료한 메모 · 되돌리면 원래 서랍으로 돌아가요":"모든 서랍에 든 메모";
   $("#editDrawerBtn").hidden=!d;
-  {const qd=dmap[$("#qDrawer").value];$("#qText").placeholder=mq.matches&&qd?(koOf(qd)||qd.name)+"에 떠오른 생각":"떠오른 한 줄"}
+  {const qd=dmap[$("#qDrawer").value];$("#qText").placeholder=mq.matches?"떠오른 생각":"떠오른 한 줄"}
   $("#restoreBtn").hidden=!Object.keys(mods).length;
   $("#stats").innerHTML=view==="all"?DRAWERS.map(x=>`<div class="stat" style="--c:var(${x.color})"><b>${notes.filter(n=>n.d===x.id&&!n.done).length}</b><span>${esc(x.name)}</span></div>`).join(""):"";
   const q=query.trim().toLowerCase();
@@ -1255,7 +1287,7 @@ function closeBook(){book.classList.add("opening");book.hidden=false;document.bo
 
 /* 모바일: 빠른 입력을 종이 밖 위쪽(제목 옆)으로 */
 function placeQuick(){
-  const q=document.querySelector(".quick"), slot=$("#quickSlot"), ps=$("#pageScroll");if(!q||!slot||!ps)return;
+  const q=document.querySelector(".quick"), slot=$("#quickDock"), ps=$("#pageScroll");if(!q||!slot||!ps)return;
   if(mq.matches){if(q.parentNode!==slot)slot.appendChild(q);$("#qAdd").textContent="넣기"}
   else{if(q.parentNode!==ps)ps.appendChild(q);$("#qAdd").textContent="서랍에 넣기"}
 }
@@ -1393,7 +1425,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 addEventListener("online",pull);
 /* 키보드가 올라오면 입력 중인 칸이 보이도록 화면을 맞춤 */
 document.addEventListener("focusin",e=>{
-  const el=e.target;if(!el.matches||!el.matches("input,textarea,select")||el.closest(".quick-slot"))return;
+  const el=e.target;if(!el.matches||!el.matches("input,textarea,select")||el.closest(".quick-slot,.quick-dock"))return;
   setTimeout(()=>{try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(_){}},350);
 });
 /* 설치형 웹앱(PWA): 사이트에서만 서비스워커 등록, APK 안에서는 생략 */
