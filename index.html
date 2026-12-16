@@ -949,6 +949,20 @@ var(--bg)!important}
     clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);filter:drop-shadow(1px 2px 1.5px rgba(40,25,20,.25));transition:background-color .3s}
   html:not([data-theme="dark"]) .top{padding-right:20px}
 }
+/* 뒷줄 탭: 앞 7개 뒤로 반쯤 겹쳐서 오른쪽으로 살짝 나옴 */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main>.drawers{--slot:calc((100% - 46px + (var(--n,7) - 1) * var(--ov)) / var(--n,7))}
+  html:not([data-theme="dark"]) main>.drawers .drawer.back,html:not([data-theme="dark"]) main>.drawers .drawer.back:hover{
+    position:absolute;left:0;width:100%;z-index:-1;margin:0!important;max-height:none;
+    top:calc(var(--k,0) * (var(--slot) - var(--ov)) + var(--slot) * .5);height:var(--slot);
+    transform:translateX(17px)!important;justify-content:flex-end;padding-right:1px!important;filter:brightness(.96)}
+  html:not([data-theme="dark"]) main>.drawers .drawer.back .name{font-size:10.5px;letter-spacing:0;margin-left:auto}
+  html:not([data-theme="dark"]) main>.drawers .drawer.back .name em.ko,html:not([data-theme="dark"]) main>.drawers .drawer.back .count{display:none}
+  html:not([data-theme="dark"]) main>.drawers .drawer.back[aria-current="true"]{z-index:4;transform:translateX(9px)!important;filter:none}
+  html:not([data-theme="dark"]) main>.drawers .add-tab[hidden]{display:none!important}
+  html:not([data-theme="dark"]) main:has(.drawers .back){margin-right:44px}
+  html:not([data-theme="dark"]) .app:has(main .drawers .back) :is(.headrow,.cab-foot){margin-right:44px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1134,6 +1148,7 @@ const ALLCOLORS=[...BASE_COLORS,...COLORS], ALLICONS=[...new Set([...BASE_ICONS,
 const splitTags=v=>(Array.isArray(v)?v:String(v||"").split(",")).map(x=>String(x).trim().replace(/^#/,"")).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,30);
 const BASE_IDS=new Set(BASE_DRAWERS.map(d=>d.id));
 const MODKEY="thought-drawer-mods-v2", MODP="drawerMods2";
+const SAFE_ID=/^[A-Za-z0-9_-]{1,60}$/;   /* 클라우드에서 온 키는 이 형식만 받음(화면 코드 삽입 방지) */
 let custom=[];try{custom=JSON.parse(localStorage.getItem(DKEY))||[]}catch(e){}
 /* 기본 서랍(꿈·기록 등)의 수정/삭제 내용: {id:{name,icon,color,hint}} 또는 {id:{del:true}} */
 let mods={};try{mods=JSON.parse(localStorage.getItem(MODKEY))||{}}catch(e){}
@@ -1144,7 +1159,8 @@ function buildDrawers(){
     return {...d,name:m.name||d.name,icon:m.icon||d.icon,color:ALLCOLORS.includes(m.color)?m.color:d.color,hint:m.hint||d.hint,
       tags:typeof m.tags==="string"?splitTags(m.tags):d.tags,track:typeof m.track==="boolean"?m.track:!!d.track};
   });
-  DRAWERS=base;dmap=Object.fromEntries(DRAWERS.map(d=>[d.id,d]));
+  const mine=(Array.isArray(custom)?custom:[]).filter(c=>c&&SAFE_ID.test(String(c.id))).sort((a,b)=>(a.t||0)-(b.t||0));
+  DRAWERS=[...base,...mine];dmap=Object.fromEntries(DRAWERS.map(d=>[d.id,d]));
 }
 const fbId=()=>dmap.log?"log":(DRAWERS[0]?DRAWERS[0].id:"log");   /* 서랍이 없어진 메모가 갈 곳 */
 function saveDrawers(){try{localStorage.setItem(DKEY,JSON.stringify(custom))}catch(e){toast("서랍을 저장하지 못했어요. 내보내기로 백업해 주세요.")}}
@@ -1159,7 +1175,6 @@ const DB_ROOT=DB_URL.replace(/\/+$/,"")+"/thought-drawer";   /* 여행 앱 데�
 const POLL_MS=8000, MKEY="thought-drawer-migrated-v1";
 let loading=true, synced=false, remoteSig="", queue=[], flushing=false, pulling=false, seq=0, ruleWarned=false;
 
-const SAFE_ID=/^[A-Za-z0-9_-]{1,60}$/;   /* 클라우드에서 온 키는 이 형식만 받음(화면 코드 삽입 방지) */
 const cleanId=s=>String(s==null?"":s).replace(/[.#$\[\]\/\s]/g,"_").slice(0,60);
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toArr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
@@ -1307,7 +1322,10 @@ function renderNav(){
   $("#qDrawer").value=dmap[want]?want:fbId();
   fillQTag();
   $("#drawers").insertAdjacentHTML("beforeend",`<button class="drawer add-tab" type="button" data-add aria-label="새 칸 만들기" title="새 칸 만들기"><span class="name"><span class="plus" aria-hidden="true">+</span><em class="ko">새 칸</em></span><span class="count"></span></button>`);
-  $("#drawers").style.setProperty("--n",DRAWERS.length+1);$("#drawers").classList.toggle("many",DRAWERS.length>7);
+  {const tabs=[...$("#drawers").querySelectorAll(".drawer:not(.toc-tab):not(.add-tab)")];
+   tabs.forEach((b,i)=>{const bk=i>=FRONT_TABS;b.classList.toggle("back",bk);if(bk)b.style.setProperty("--k",i-FRONT_TABS)});
+   const ad=$("#drawers .add-tab");if(ad)ad.hidden=DRAWERS.length>=MAX_DRAWERS;}
+  $("#drawers").style.setProperty("--n",Math.min(DRAWERS.length,FRONT_TABS)+1);$("#drawers").classList.toggle("many",false);
   const bt=$("#bcTabs");if(bt){bt.style.setProperty("--n",DRAWERS.length);bt.innerHTML=DRAWERS.map(d=>`<i style="--c:var(${d.color})"><b>${esc(d.name)}</b></i>`).join("")}
   const bp=document.querySelector(".book-cover p");if(bp)bp.textContent=DRAWERS.map(d=>koOf(d)||d.name).join(" · ");
 }
@@ -1611,7 +1629,9 @@ function placeTabs(){
 placeTabs();mq.addEventListener("change",placeTabs);
 
 /* 이벤트 */
+const FRONT_TABS=6,MAX_DRAWERS=13;   /* 앞줄: 목차+칸 6개 = 7탭, 뒷줄 7탭 → 모두 14탭 */
 function openDDlg(id){
+  if(!id&&DRAWERS.length>=MAX_DRAWERS){toast("칸은 "+MAX_DRAWERS+"개까지 만들 수 있어요(목차 포함 탭 14개)");return}
   dEditId=id||null;
   const d=id?dmap[id]:null;
   const icons=d&&!ALLICONS.includes(d.icon)?[d.icon,...ALLICONS]:ALLICONS;
