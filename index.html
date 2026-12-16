@@ -599,6 +599,34 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
   html:not([data-theme="dark"]) main::before{z-index:7}
 }
 @media (max-width:760px){html:not([data-theme="dark"]) .cabinet>*{flex:0 0 auto}html:not([data-theme="dark"]) .cabinet .search{flex:0 0 auto;height:auto}}
+/* ════ 모바일: 빠른 입력은 제목 옆 · 다이어리 길게 · 표지판이 뒤에 보이는 펼친 다이어리 ════ */
+:root:not([data-theme="dark"]){--board:radial-gradient(55% 30% at 25% 92%,rgba(255,216,224,.9),transparent 70%),radial-gradient(48% 28% at 78% 98%,rgba(238,192,206,.8),transparent 70%),linear-gradient(#3d5a8a 0%,#6e86ae 34%,#d9b6ae 60%,#9a9cbe 78%,#6f7299 100%)}
+.headrow{display:block}
+.quick-slot:empty{display:none}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) body{background:radial-gradient(90% 45% at 100% 100%,rgba(154,156,190,.38),transparent 70%),radial-gradient(80% 40% at 0% 100%,rgba(217,182,174,.5),transparent 70%),radial-gradient(120% 60% at 50% 0%,#f9e0d6,var(--desk) 70%)}
+  .headrow{order:1;display:flex;align-items:flex-end;gap:10px;padding:0 0 8px}
+  html:not([data-theme="dark"]) .headrow .brand{padding:0 2px;flex:none;order:0}
+  .headrow .quick-slot{order:1}
+  .quick-slot{flex:1;min-width:0}
+  html .cabinet .quick-slot .quick{position:relative;bottom:auto;margin:0;padding:3px 3px 3px 12px;gap:2px;flex-wrap:nowrap;align-items:center;
+    border:1px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(255,252,247,.8);box-shadow:0 4px 14px rgba(150,82,60,.13)}
+  html .cabinet .quick-slot .quick::before{display:none}
+  html .cabinet .quick-slot .quick select{display:none}
+  html .cabinet .quick-slot .quick input{flex:1;min-width:0;height:36px;padding:0 2px;border:0;background:transparent}
+  html .cabinet .quick-slot .quick .iconbtn{flex:none;height:34px;padding:0 6px;border:0;background:none}
+  html .cabinet .quick-slot .quick .btn{flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:14px}
+  html:not([data-theme="dark"]) .search{padding:7px 14px}
+  /* 펼친 다이어리: 뒤에 표지판(표지 그림)이 오른쪽·아래로 보임 */
+  html:not([data-theme="dark"]) main{background:var(--board);border-radius:6px 14px 14px 6px;padding:0 14px 16px 7px;margin-bottom:calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 20px 34px var(--shadow),inset 0 0 0 1px rgba(255,255,255,.22)}
+  html:not([data-theme="dark"]) .page-scroll{border-radius:2px 6px 6px 2px;
+    background:radial-gradient(circle at 14px 13px,var(--desk) 0 4px,rgba(90,50,40,.16) 4.6px,transparent 5.6px) 0 0/28px 26px repeat-y,
+      linear-gradient(to right,rgba(90,50,40,.07),transparent 26px),var(--bg);
+    box-shadow:1px 1px 0 #efe6dd,2px 2px 0 #fbf6f0,3px 3px 0 #e8ded5,4px 4px 0 #faf4ee,5px 5px 0 #e4d9cf,6px 8px 14px rgba(30,20,50,.25)}
+  html:not([data-theme="dark"]) main::before{top:4px;bottom:20px;left:0}
+  .leaf-under,.leaf,.cast{inset:0 14px 16px 31px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -646,9 +674,12 @@ html body dialog.sheet .dlg-bar{margin:0 -26px 8px;padding:12px 16px}
   </div>
   <div class="app">
     <aside class="cabinet">
-      <div class="brand">
-        <h1>생각의 서랍</h1>
-        <p>흩어진 생각을 칸마다 넣어두고 꺼내 보는 곳</p>
+      <div class="headrow">
+        <div class="brand">
+          <h1>생각의 서랍</h1>
+          <p>흩어진 생각을 칸마다 넣어두고 꺼내 보는 곳</p>
+        </div>
+        <div class="quick-slot" id="quickSlot"></div>
       </div>
       <div class="cover-art" aria-hidden="true"><span>every thought has its place</span></div>
       <nav class="drawers" id="drawers" aria-label="카테고리 목록"></nav>
@@ -960,12 +991,13 @@ function render(){
   document.querySelector("main").style.setProperty("--cur",d?`var(${d.color})`:"var(--accent)");
   $("#sub").textContent=d?d.hint:isDone?"완료한 메모 · 되돌리면 원래 서랍으로 돌아가요":"모든 서랍에 든 메모";
   $("#editDrawerBtn").hidden=!d;
+  {const qd=dmap[$("#qDrawer").value];$("#qText").placeholder=mq.matches&&qd?(koOf(qd)||qd.name)+"에 떠오른 생각":"떠오른 한 줄"}
   $("#restoreBtn").hidden=!Object.keys(mods).length;
   $("#stats").innerHTML=view==="all"?DRAWERS.map(x=>`<div class="stat" style="--c:var(${x.color})"><b>${notes.filter(n=>n.d===x.id&&!n.done).length}</b><span>${esc(x.name)}</span></div>`).join(""):"";
   const q=query.trim().toLowerCase();
   const pi=PAGES().indexOf(view);$("#pgno").textContent=pi>0?"— "+pi+" —":"";
   if(view==="toc"&&!q){
-    $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;$("#sub").textContent="차례 · 칸을 누르거나 종이를 옆으로 넘겨 보세요";
+    $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;{const t0=new Date();t0.setHours(0,0,0,0);const tn=notes.filter(z=>z.t>=t0.getTime()).length;$("#sub").textContent=(tn?"오늘 넣은 생각 "+tn+"개 · ":"")+"칸을 누르거나 종이를 옆으로 넘겨 보세요"}
     $("#tagBar").innerHTML="";$("#pinnedWrap").innerHTML="";
     $("#listWrap").innerHTML=`<ol class="toc">${DRAWERS.map((x,k)=>{const n=notes.filter(z=>z.d===x.id&&!z.done).length;
       return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button>`;
@@ -1101,7 +1133,7 @@ function quickAdd(){
   const qt=$("#qTag").value;
   const n={id:newId("n"),d:$("#qDrawer").value,title:v.length>30?v.slice(0,30)+"…":v,body:v.length>30?v:"",tags:qt?[qt]:[],pin:false,t:Date.now(),u:Date.now(),done:0,due:""};
   notes.push(n);dbPut("/notes/"+n.id,noteBody(n));
-  $("#qText").value="";save();render();toast("서랍에 넣었어요");
+  $("#qText").value="";save();render();const qd=dmap[n.d];toast((qd?(koOf(qd)||qd.name):"서랍")+"에 넣었어요");
 }
 $("#qAdd").onclick=quickAdd;
 $("#qDrawer").addEventListener("change",fillQTag);
@@ -1211,6 +1243,14 @@ function closeBook(){book.classList.add("opening");book.hidden=false;document.bo
     if(justDragged||flip||moved>8||performance.now()-lastFlip<450){e.stopPropagation();e.preventDefault();justDragged=false}
   },true);
 })();
+
+/* 모바일: 빠른 입력을 종이 밖 위쪽(제목 옆)으로 */
+function placeQuick(){
+  const q=document.querySelector(".quick"), slot=$("#quickSlot"), ps=$("#pageScroll");if(!q||!slot||!ps)return;
+  if(mq.matches){if(q.parentNode!==slot)slot.appendChild(q);$("#qAdd").textContent="넣기"}
+  else{if(q.parentNode!==ps)ps.appendChild(q);$("#qAdd").textContent="서랍에 넣기"}
+}
+placeQuick();mq.addEventListener("change",placeQuick);
 
 /* 이벤트 */
 function openDDlg(id){
@@ -1344,7 +1384,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 addEventListener("online",pull);
 /* 키보드가 올라오면 입력 중인 칸이 보이도록 화면을 맞춤 */
 document.addEventListener("focusin",e=>{
-  const el=e.target;if(!el.matches||!el.matches("input,textarea,select"))return;
+  const el=e.target;if(!el.matches||!el.matches("input,textarea,select")||el.closest(".quick-slot"))return;
   setTimeout(()=>{try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(_){}},350);
 });
 /* 설치형 웹앱(PWA): 사이트에서만 서비스워커 등록, APK 안에서는 생략 */
