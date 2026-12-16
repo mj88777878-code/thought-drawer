@@ -845,6 +845,12 @@ html:not([data-theme="dark"]) .book.opening::before{opacity:0}
   html .app .quick-dock .quick input{font-size:14.5px}
   html .app .quick-dock .quick .btn{padding:0 14px}
 }
+/* 쪽 제목 = 새 메모 쓰기 버튼 */
+html:not([data-theme="dark"]) #title{cursor:pointer;-webkit-user-select:none;user-select:none}
+html:not([data-theme="dark"]) #title::after{content:"+";display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;vertical-align:3px;
+  border-radius:50%;font:400 15px/1 var(--sys);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);transition:background .2s}
+html:not([data-theme="dark"]) #title:hover::after,html:not([data-theme="dark"]) #title:active::after{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+html:not([data-theme="dark"]) .view-toc #title::after,html:not([data-theme="dark"]) #title.no-add::after{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1212,6 +1218,7 @@ function render(){
   renderNav();
   const d=dmap[view];
   const isDone=view==="done";
+  $("#title").classList.toggle("no-add",!d);
   $("#title").innerHTML=d?`<span class="en">${esc(d.name)}</span>${koOf(d)?`<span class="ko">${koOf(d)}</span>`:""}`:isDone?`<span class="en">done</span><span class="ko">완료함</span>`:"전체";
   document.querySelector("main").style.setProperty("--cur",d?`var(${d.color})`:"var(--accent)");
   $("#sub").textContent=d?d.hint:isDone?"완료한 메모 · 되돌리면 원래 서랍으로 돌아가요":"모든 서랍에 든 메모";
@@ -1222,7 +1229,7 @@ function render(){
   const q=query.trim().toLowerCase();
   const pi=PAGES().indexOf(view);$("#pgno").textContent=pi>0?"— "+pi+" —":"";
   if(view==="toc"&&!q){
-    $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;{const t0=new Date();t0.setHours(0,0,0,0);const tn=notes.filter(z=>z.t>=t0.getTime()).length;$("#sub").textContent=(tn?"오늘 넣은 생각 "+tn+"개 · ":"")+"칸을 누르거나 종이를 옆으로 넘겨 보세요"}
+    $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;$("#title").classList.add("no-add");{const t0=new Date();t0.setHours(0,0,0,0);const tn=notes.filter(z=>z.t>=t0.getTime()).length;$("#sub").textContent=(tn?"오늘 넣은 생각 "+tn+"개 · ":"")+"칸을 누르거나 종이를 옆으로 넘겨 보세요"}
     $("#tagBar").innerHTML="";$("#pinnedWrap").innerHTML="";
     $("#listWrap").innerHTML=`<ol class="toc">${DRAWERS.map((x,k)=>{const n=notes.filter(z=>z.d===x.id&&!z.done).length;
       return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button>`;
@@ -1339,6 +1346,8 @@ $("#dlg").addEventListener("cancel",e=>{e.preventDefault();tryClose()});
 $("#dlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("#form").requestSubmit()}});
 document.addEventListener("click",e=>{const cf=document.querySelector(".cab-foot");if(cf.classList.contains("open")&&!e.target.closest("#moreBtn")&&!e.target.closest("#themeBtn")){cf.classList.remove("open");$("#moreBtn").setAttribute("aria-expanded",false);$("#moreBtn").textContent="⋯ 더보기"}});
 $("#moreBtn").onclick=()=>{const o=document.querySelector(".cab-foot").classList.toggle("open");$("#moreBtn").setAttribute("aria-expanded",o);$("#moreBtn").textContent=o?"✕ 접기":"⋯ 더보기"};
+/* 쪽 제목(dream·archive…)을 누르면 그 칸에 새 메모 쓰기 */
+$("#title").addEventListener("click",()=>{if(!dmap[view])return;const v=view;openDlg(null);$("#fDrawer").value=v;syncDlg()});
 $("#qMore").onclick=()=>{const v=$("#qText").value.trim();openDlg(null,v);$("#fDrawer").value=$("#qDrawer").value;
   const qt=$("#qTag").value;if(qt)$("#fTags").value=qt;syncDlg();$("#qText").value=""};
 $("#delNote").onclick=()=>{
