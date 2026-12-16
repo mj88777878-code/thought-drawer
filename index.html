@@ -864,6 +864,24 @@ html:not([data-theme="dark"]) :is(#title,[data-cid="title"])::after{vertical-ali
 html:not([data-theme="dark"]) :is(#title,[data-cid="title"])::after{content:"";
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5.5v9M5.5 10h9' stroke='%236a7192' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat,color-mix(in srgb,var(--accent) 12%,transparent)}
 html:not([data-theme="dark"]) :is(#title,[data-cid="title"]):is(:hover,:active)::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5.5v9M5.5 10h9' stroke='%236a7192' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat,color-mix(in srgb,var(--accent) 24%,transparent)}
+/* 새 칸(카테고리) 만들기 + 탭 */
+.drawers .add-tab .plus{font-size:18px;line-height:1;color:var(--accent)}
+html:not([data-theme="dark"]) .cabinet .drawers .add-tab{opacity:.75;border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent)!important;border-radius:8px!important}
+html:not([data-theme="dark"]) .cabinet .drawers .add-tab:hover{opacity:1}
+html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name{font-family:var(--sys)}
+html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name span.plus{display:inline!important;margin-right:4px}
+html:not([data-theme="dark"]) .cabinet .drawers .add-tab .name em.ko{font-size:13px;color:var(--accent)}
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main>.drawers .drawer:not(.add-tab),html:not([data-theme="dark"]) main>.drawers .drawer:not(.add-tab):hover{
+    height:calc((100% - 46px + (var(--n,7) - 1) * var(--ov)) / var(--n,7))}
+  html:not([data-theme="dark"]) main>.drawers .add-tab,html:not([data-theme="dark"]) main>.drawers .add-tab:hover{
+    flex:none;height:40px!important;margin-top:6px!important;transform:translateX(0)!important;
+    background:rgba(255,252,248,.82)!important;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent)!important;border-left:0!important;
+    box-shadow:2px 2px 6px rgba(60,35,25,.14)!important}
+  html:not([data-theme="dark"]) main>.drawers .add-tab .name{writing-mode:horizontal-tb}
+  html:not([data-theme="dark"]) main>.drawers .add-tab .plus{display:block!important;font-size:20px;font-weight:300}
+  html:not([data-theme="dark"]) main>.drawers .add-tab em.ko{display:none!important}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1213,6 +1231,7 @@ function renderNav(){
   const want=dmap[view]?view:(cur||"idea");
   $("#qDrawer").value=dmap[want]?want:fbId();
   fillQTag();
+  $("#drawers").insertAdjacentHTML("beforeend",`<button class="drawer add-tab" type="button" data-add aria-label="새 칸 만들기" title="새 칸 만들기"><span class="name"><span class="plus" aria-hidden="true">+</span><em class="ko">새 칸</em></span><span class="count"></span></button>`);
   $("#drawers").style.setProperty("--n",DRAWERS.length+1);$("#drawers").classList.toggle("many",DRAWERS.length>7);
   const bt=$("#bcTabs");if(bt){bt.style.setProperty("--n",DRAWERS.length);bt.innerHTML=DRAWERS.map(d=>`<i style="--c:var(${d.color})"><b>${esc(d.name)}</b></i>`).join("")}
   const bp=document.querySelector(".book-cover p");if(bp)bp.textContent=DRAWERS.map(d=>koOf(d)||d.name).join(" · ");
