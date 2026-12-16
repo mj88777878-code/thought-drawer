@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://andong-trip-default-rtdb.asia-southeast1.firebasedatabase.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>생각의 서랍</title>
 <meta name="theme-color" content="#f6d4c6">
@@ -1065,6 +1066,7 @@ const DB_ROOT=DB_URL.replace(/\/+$/,"")+"/thought-drawer";   /* 여행 앱 데�
 const POLL_MS=8000, MKEY="thought-drawer-migrated-v1";
 let loading=true, synced=false, remoteSig="", queue=[], flushing=false, pulling=false, seq=0, ruleWarned=false;
 
+const SAFE_ID=/^[A-Za-z0-9_-]{1,60}$/;   /* 클라우드에서 온 키는 이 형식만 받음(화면 코드 삽입 방지) */
 const cleanId=s=>String(s==null?"":s).replace(/[.#$\[\]\/\s]/g,"_").slice(0,60);
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toArr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
@@ -1137,14 +1139,14 @@ function apply(w){
   const sig=JSON.stringify([rn,rd,rm]);
   if(sig===remoteSig)return;
   remoteSig=sig;
-  custom=Object.entries(rd).filter(([,d])=>d&&typeof d==="object").map(([id,d])=>({id,name:String(d.name||"서랍").slice(0,12),icon:String(d.icon||"★").slice(0,2),color:ALLCOLORS.includes(d.color)?d.color:COLORS[0],hint:String(d.hint||"직접 만든 서랍").slice(0,40),tags:splitTags(d.tags),track:!!d.track,custom:true,t:+d.t||0})).sort((a,b)=>a.t-b.t);
+  custom=Object.entries(rd).filter(([id,d])=>SAFE_ID.test(id)&&d&&typeof d==="object").map(([id,d])=>({id,name:String(d.name||"서랍").slice(0,12),icon:String(d.icon||"★").slice(0,2),color:ALLCOLORS.includes(d.color)?d.color:COLORS[0],hint:String(d.hint||"직접 만든 서랍").slice(0,40),tags:splitTags(d.tags),track:!!d.track,custom:true,t:+d.t||0})).sort((a,b)=>a.t-b.t);
   mods={};
   Object.entries(rm).forEach(([id,m])=>{
     if(!BASE_IDS.has(id)||!m||typeof m!=="object")return;
     mods[id]=m.del?{del:true}:{name:String(m.name||"").slice(0,12),icon:String(m.icon||"").slice(0,2),color:m.color,hint:String(m.hint||"").slice(0,40),tags:typeof m.tags==="string"?m.tags:undefined,track:typeof m.track==="boolean"?m.track:undefined};
   });
   buildDrawers();
-  notes=Object.entries(rn).filter(([,n])=>n&&typeof n==="object").map(([id,n])=>normNote(n,id));
+  notes=Object.entries(rn).filter(([id,n])=>SAFE_ID.test(id)&&n&&typeof n==="object").map(([id,n])=>normNote(n,id));
   const fix={};notes.forEach(n=>{if(rn[n.id].d==="thanks"){fix["notes/"+n.id+"/d"]=n.d;fix["notes/"+n.id+"/tags"]=n.tags}});
   if(Object.keys(fix).length)dbPatch("",fix);   /* 예전 '감사' 서랍 메모를 한 번만 옮김 */
   notes.forEach(n=>{if(!dmap[n.d])n.d=fbId()});
