@@ -682,6 +682,68 @@ main::before{-webkit-user-select:none;user-select:none}
   html:not([data-theme="dark"]) .search{background:rgba(255,252,248,.9)}
 }
 html:not([data-theme="dark"]) .sync{color:#4a3d40}
+/* 넘긴 종이 뒷면이 스프링(링 구멍) 위를 덮지 않게: 90° 넘어가면 사라짐 */
+.leaf-back{display:none!important}
+/* ════ 모바일: 검색창 제목 옆 · 다이어리 더 크게 ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .headrow{align-items:center;padding:0 0 6px;gap:12px}
+  html:not([data-theme="dark"]) .headrow .brand p{display:none}
+  html:not([data-theme="dark"]) .headrow .brand h1{font-size:22px;line-height:1.15}
+  html:not([data-theme="dark"]) .quick-slot:empty{display:none}
+  html:not([data-theme="dark"]) .quick-slot{display:block}
+  html:not([data-theme="dark"]) .quick-slot .search{display:block;width:100%;margin:0;height:38px;padding:0 14px;font-size:14px;border-radius:999px}
+  html:not([data-theme="dark"]) .cab-foot{margin-bottom:6px}
+  html:not([data-theme="dark"]) .cabinet{padding:4px 0 0}
+  html:not([data-theme="dark"]) .app{padding-left:10px;padding-right:6px}
+  html:not([data-theme="dark"]) main{margin-bottom:6px;padding:0 10px 12px 0}
+  .leaf-under,.leaf,.cast{inset:0 10px 12px 24px}
+  html:not([data-theme="dark"]) main::before{bottom:16px}
+  .quick-dock{padding:0 0 calc(6px + env(safe-area-inset-bottom))}
+  html:not([data-theme="dark"]) .page-scroll{padding:18px 14px 12px 36px}
+}
+/* ════ 모바일: 인덱스 탭을 다이어리 오른쪽에 세로로, 비스듬히 살짝 겹치게 (칸 수에 따라 높이 자동) ════ */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main{margin-right:24px}
+  html:not([data-theme="dark"]) main>.drawers{position:absolute;z-index:3;top:18px;bottom:28px;right:-25px;left:auto;width:30px;margin:0;padding:0;
+    display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:0;overflow:visible;background:none;box-shadow:none}
+  html:not([data-theme="dark"]) main>.drawers .drawer,html:not([data-theme="dark"]) main>.drawers .drawer:hover{
+    flex:1 1 0;min-height:0;max-height:104px;width:28px;margin:-5px 0 0!important;padding:10px 0 8px 2px!important;
+    writing-mode:vertical-rl;flex-direction:row;align-items:center;justify-content:center;gap:4px;overflow:hidden;
+    border:0!important;border-radius:0 8px 8px 0!important;background:color-mix(in srgb,var(--c) 40%,#fffaf5)!important;
+    clip-path:polygon(0 0,100% 7px,100% calc(100% - 7px),0 100%);
+    box-shadow:inset 6px 0 7px -6px rgba(90,50,40,.3);transform:none;position:relative}
+  html:not([data-theme="dark"]) main>.drawers .drawer:first-child{margin-top:0!important}
+  html:not([data-theme="dark"]) main>.drawers .drawer .name{font-size:12.5px;letter-spacing:.02em;padding:0;white-space:nowrap;flex-wrap:nowrap}
+  html:not([data-theme="dark"]) main>.drawers .drawer .name em.ko{font-size:10.5px;margin:4px 0 0}
+  html:not([data-theme="dark"]) main>.drawers .drawer .name span[aria-hidden]{display:none}
+  html:not([data-theme="dark"]) main>.drawers .drawer .count{font-size:10px;margin:0}
+  html:not([data-theme="dark"]) main>.drawers .drawer[aria-current="true"]{z-index:4;width:31px;background:var(--bg)!important;
+    border-top:0!important;border-right:3px solid var(--c)!important;box-shadow:3px 0 8px rgba(90,50,40,.18)}
+  html:not([data-theme="dark"]) main>.drawers .toc-tab .count{display:none}
+}
+/* 인덱스 탭: 비스듬 대신 엇갈리게(지그재그) · 칸이 많아지면 높이 줄이고 조금씩 겹침 */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) main{margin-right:30px}
+  html:not([data-theme="dark"]) main>.drawers{right:-33px;width:40px;--ov:calc(min(12px,max(0px,(var(--n,7) - 6) * 3px)))}
+  html:not([data-theme="dark"]) main>.drawers .drawer,html:not([data-theme="dark"]) main>.drawers .drawer:hover{
+    flex:none;height:calc((100% + (var(--n,7) - 1) * var(--ov)) / var(--n,7));max-height:120px;margin:calc(-1 * var(--ov)) 0 0!important;
+    clip-path:none;border-radius:0 9px 9px 0!important;padding:6px 0 6px 2px!important}
+  html:not([data-theme="dark"]) main>.drawers .drawer:first-child{margin-top:0!important}
+  html:not([data-theme="dark"]) main>.drawers .drawer:nth-child(odd){transform:translateX(0)}
+  html:not([data-theme="dark"]) main>.drawers .drawer:nth-child(even){transform:translateX(9px)}
+  html:not([data-theme="dark"]) main>.drawers .drawer .name{font-size:12px}
+  html:not([data-theme="dark"]) main>.drawers .drawer[aria-current="true"]{z-index:5}
+}
+/* 표지 오른쪽 인덱스 탭(칸 추가 시 자동) · 세로 탭 글씨 */
+.bc-tabs{position:absolute;z-index:-1;top:34px;bottom:34px;right:-31px;width:40px;display:flex;flex-direction:column;--ov:calc(min(10px,max(0px,(var(--n,6) - 6) * 3px)))}
+.bc-tabs i{flex:none;height:calc((100% + (var(--n,6) - 1) * var(--ov)) / var(--n,6));max-height:96px;margin-top:calc(-1 * var(--ov));width:32px;
+  border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--c) 55%,#fffaf5);box-shadow:inset 7px 0 8px -6px rgba(90,50,40,.35),2px 2px 5px rgba(60,35,25,.2);
+  display:flex;align-items:center;justify-content:flex-end;overflow:hidden;font-style:normal}
+.bc-tabs i:first-child{margin-top:0}
+.bc-tabs i:nth-child(even){transform:translateX(7px)}
+.bc-tabs b{writing-mode:vertical-rl;font:400 11px/1 var(--mono);color:#4a4048;letter-spacing:.04em;padding-right:3px;white-space:nowrap}
+@media (max-width:760px){html:not([data-theme="dark"]) main>.drawers.many .drawer .name em.ko,html:not([data-theme="dark"]) main>.drawers.many .drawer .count{display:none}}
+html[data-theme="dark"] .bc-tabs{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -824,6 +886,7 @@ html:not([data-theme="dark"]) .sync{color:#4a3d40}
 <div class="book" id="book" hidden>
   <div class="book-cover" role="button" tabindex="0" aria-label="다이어리 펼치기">
     <span class="bc-label">thought drawer</span>
+    <div class="bc-tabs" id="bcTabs" aria-hidden="true"></div>
     <div class="bc-art" aria-hidden="true"><span>every thought has its place</span></div>
     <h2>생각의 서랍</h2>
     <p>꿈 · 기록 · 영감 · 할 일 · 버킷 · 일상</p>
@@ -1027,6 +1090,9 @@ function renderNav(){
   const want=dmap[view]?view:(cur||"idea");
   $("#qDrawer").value=dmap[want]?want:fbId();
   fillQTag();
+  $("#drawers").style.setProperty("--n",DRAWERS.length+1);$("#drawers").classList.toggle("many",DRAWERS.length>7);
+  const bt=$("#bcTabs");if(bt){bt.style.setProperty("--n",DRAWERS.length);bt.innerHTML=DRAWERS.map(d=>`<i style="--c:var(${d.color})"><b>${esc(d.name)}</b></i>`).join("")}
+  const bp=document.querySelector(".book-cover p");if(bp)bp.textContent=DRAWERS.map(d=>koOf(d)||d.name).join(" · ");
 }
 function card(n){
   const d=dmap[n.d]||dmap[fbId()]||{name:"",color:"--accent"};
@@ -1307,6 +1373,20 @@ function placeQuick(){
   else{if(q.parentNode!==ps)ps.appendChild(q);$("#qAdd").textContent="서랍에 넣기"}
 }
 placeQuick();mq.addEventListener("change",placeQuick);
+/* 모바일: 검색창은 제목 옆으로 */
+function placeSearch(){
+  const sr=$("#search"), slot=$("#quickSlot"), cab=document.querySelector(".cabinet");if(!sr||!slot||!cab)return;
+  if(mq.matches){if(sr.parentNode!==slot)slot.appendChild(sr)}else if(sr.parentNode!==cab)cab.appendChild(sr);
+}
+placeSearch();mq.addEventListener("change",placeSearch);
+/* 모바일: 칸 이름표(인덱스 탭)는 다이어리 오른쪽 옆면에 세로로 */
+const drawersHome=$("#drawers").parentNode, drawersNext=$("#drawers").nextSibling;
+function placeTabs(){
+  const dw=$("#drawers"), m=document.querySelector("main");if(!dw||!m)return;
+  if(mq.matches){if(dw.parentNode!==m)m.appendChild(dw)}
+  else if(dw.parentNode!==drawersHome)drawersHome.insertBefore(dw,drawersNext);
+}
+placeTabs();mq.addEventListener("change",placeTabs);
 
 /* 이벤트 */
 function openDDlg(id){
