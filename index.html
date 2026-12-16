@@ -792,6 +792,21 @@ html:not([data-theme="dark"]) .note>*{grid-column:1;min-width:0;overflow-wrap:an
     background-color:rgba(120,90,80,.08);font-size:14px}
   html:not([data-theme="dark"]) .quick-slot .search:focus{background-color:#fff;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 }
+/* 위 바·아래 입력칸 폭을 다이어리 종이 폭에 맞춤 (오른쪽 탭 자리 비움) */
+@media (max-width:760px){
+  html:not([data-theme="dark"]) .headrow{margin-right:30px}
+  html:not([data-theme="dark"]) .quick-dock{margin-right:30px}
+  html:not([data-theme="dark"]) .cab-foot{margin-right:30px}
+  html:not([data-theme="dark"]) .titlebar{right:38px}
+}
+/* 표지 열기 빠르게: 배경 사진은 바로 흐려지고 표지는 0.7초에 넘어감 */
+html:not([data-theme="dark"]) .book{background:none!important;touch-action:manipulation}
+html:not([data-theme="dark"]) .book::before{content:"";position:absolute;inset:0;z-index:-2;transition:opacity .35s ease-out;
+  background:linear-gradient(rgba(40,25,20,.18),rgba(40,25,20,.3)),url("images/diary-bg.png") center/cover}
+html:not([data-theme="dark"]) .book{isolation:isolate}
+html:not([data-theme="dark"]) .book.opening::before{opacity:0}
+.book-cover{transition:transform .72s cubic-bezier(.55,.06,.3,1)!important}
+.book.opening .bc-hint{opacity:0;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1359,7 +1374,7 @@ function endFlip(done,dur){
 function autoFlip(dir,to){beginFlip(dir,to);endFlip(true,.8)}
 const book=$("#book"), bookCover=book.querySelector(".book-cover");
 function openBook(){if(book.classList.contains("opening"))return;if(view!=="toc")applyView("toc");book.classList.add("opening");try{sessionStorage.setItem("td-opened","1")}catch(e){}
-  setTimeout(()=>{book.hidden=true;document.body.style.overflow=""},1150)}
+  setTimeout(()=>{book.hidden=true;document.body.style.overflow=""},760)}
 function closeBook(){book.classList.add("opening");book.hidden=false;document.body.style.overflow="hidden";void book.offsetWidth;book.classList.remove("opening");bookCover.focus()}
 (()=>{
   let seen=false;try{seen=!!sessionStorage.getItem("td-opened")}catch(e){}
