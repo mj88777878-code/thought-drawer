@@ -982,13 +982,13 @@ var(--bg)!important}
 .calbtn{font:inherit;font-size:12px;line-height:1;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card-hi);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
 .calbtn:hover{border-color:var(--accent)}
 .calbtn b{font-weight:700;font-size:11px;min-width:16px;padding:1px 4px;border-radius:999px;background:var(--accent);color:#fff;text-align:center}
-.titlebar .sync{margin-right:0}
+.titlebar .calbtn{margin-left:auto}.titlebar .sync{margin-left:0}
 html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;background:rgba(255,250,245,.82);color:#4a3d40;box-shadow:0 1px 4px rgba(60,35,25,.12)}
-@media (max-width:760px){.calbtn{margin-right:max(14px,env(safe-area-inset-right))}
+@media (max-width:760px){.titlebar .sync{margin-right:max(14px,env(safe-area-inset-right))}
   html:not([data-theme="dark"]) .titlebar{z-index:41} /* 완료함·더보기 줄(z 40)이 버튼을 덮지 않게 */
   html:not([data-theme="dark"]) .cab-foot{padding-right:150px;flex-wrap:nowrap;white-space:nowrap}
   html:not([data-theme="dark"]) .titlebar{right:max(8px,env(safe-area-inset-right))}
-  html:not([data-theme="dark"]) .calbtn{margin-right:0}}
+  html:not([data-theme="dark"]) .titlebar .sync{margin-right:0}}
 .calbtn{touch-action:manipulation}
 #caldlg .cal-sub{font-size:12px;color:var(--muted);margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #caldlg .cal-day{margin:14px 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.03em;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:4px}
@@ -1067,8 +1067,8 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
 <div class="window">
   <div class="titlebar">
     <span class="ico" aria-hidden="true"></span><span>Thought Drawer</span>
-    <span id="sync" class="sync" role="status" aria-live="polite"></span>
     <button type="button" id="calBtn" class="calbtn" aria-label="네이버 캘린더 일정 보기">캘린더<b id="calCnt" hidden></b></button>
+    <span id="sync" class="sync" role="status" aria-live="polite"></span>
     <span class="wc" aria-hidden="true"><i>&#x2500;</i><i>&#x25A1;</i><i>&#x2715;</i></span>
   </div>
   <div class="app">
