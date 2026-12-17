@@ -984,7 +984,10 @@ var(--bg)!important}
 .calbtn b{font-weight:700;font-size:11px;min-width:16px;padding:1px 4px;border-radius:999px;background:var(--accent);color:#fff;text-align:center}
 .titlebar .sync{margin-right:0}
 html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;background:rgba(255,250,245,.82);color:#4a3d40;box-shadow:0 1px 4px rgba(60,35,25,.12)}
-@media (max-width:760px){.calbtn{margin-right:max(14px,env(safe-area-inset-right))}}
+@media (max-width:760px){.calbtn{margin-right:max(14px,env(safe-area-inset-right))}
+  html:not([data-theme="dark"]) .titlebar{z-index:41} /* 완료함·더보기 줄(z 40)이 버튼을 덮지 않게 */
+  html:not([data-theme="dark"]) .cab-foot{padding-right:170px}}
+.calbtn{touch-action:manipulation}
 #caldlg .cal-sub{font-size:12px;color:var(--muted);margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #caldlg .cal-day{margin:14px 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.03em;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:4px}
 #caldlg .cal-day.today{color:var(--accent);font-weight:700}
