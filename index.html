@@ -1927,7 +1927,7 @@ function ledDay(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMo
 /* LED-LOGIC-END */
 window.LED=(()=>{
   const CK="thought-drawer-ledger", MK="thought-drawer-ledmode", WD=["일","월","화","수","목","금","토"];
-  const DEF={on:false,inc:["승인","은행","출금","입금","취소"],exc:["광고","인증번호","거절","결제예정","명세서"]};
+  const DEF={on:false,inc:["승인","은행","출금","입금","취소","매출접수"],exc:["광고","인증번호","거절","결제예정","명세서"]};
   const dlg=$("#leddlg"), body=$("#ledBody");
   const won=n=>n.toLocaleString("ko-KR")+"원";
   const native=window.Capacitor&&Capacitor.nativePromise?(m,o)=>Capacitor.nativePromise("Ledger",m,o||{}):null;
