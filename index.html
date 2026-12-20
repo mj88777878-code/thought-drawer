@@ -1204,6 +1204,7 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
 <dialog id="leddlg" class="sheet" aria-labelledby="ledTitle">
   <div class="dlg-bar"><button type="button" class="ghost" id="ledClose">닫기</button><h3 id="ledTitle">가계부</h3><button type="button" class="btn" id="ledAdd">+ 추가</button></div>
   <div id="ledBody" tabindex="-1" style="outline:none"></div>
+  <input type="file" id="ledFile" hidden>
 </dialog>
 <dialog id="caldlg" class="sheet" aria-labelledby="calTitle">
   <div class="dlg-bar"><button type="button" class="ghost" id="calClose">닫기</button><h3 id="calTitle">네이버 캘린더</h3><button type="button" class="btn" id="calRefresh">새로고침</button></div>
@@ -1288,6 +1289,7 @@ async function dbFetch(url,opt={}){const k=getDbKey();if(!k)throw new Error("401
   return r}
 let keyAsked=false, keyWrong=false;
 function askKey(){if(keyAsked)return;keyAsked=true;const d=$("#keydlg");if(!d)return;$("#keyIn").value="";$("#keyErr").hidden=!keyWrong;if(!d.open)d.showModal();setTimeout(()=>$("#keyIn").focus(),60)}
+const PARTS=["seeded","notes","drawers",MODP,"ledger","ledgerCfg","ledgerOldV"];   /* 수천 건인 ledgerOld는 바뀌었을 때만 따로 받음 */
 const POLL_MS=8000, MKEY="thought-drawer-migrated-v1";
 let loading=true, synced=false, remoteSig="", queue=[], flushing=false, pulling=false, seq=0, ruleWarned=false;
 
@@ -1359,7 +1361,7 @@ function migrateOnce(w){
 }
 function apply(w){
   synced=true;setSync("동기화됨 ✓");
-  if(window.LED)LED.apply(w.ledger,w.ledgerCfg);
+  if(window.LED)LED.apply(w.ledger,w.ledgerCfg,w.ledgerOld,w.ledgerOldV);
   const rn=w.notes||{}, rd=w.drawers||{}, rm=w[MODP]||{};
   const sig=JSON.stringify([rn,rd,rm]);
   if(sig===remoteSig)return;
@@ -1385,9 +1387,10 @@ async function pull(){
   try{
     let w;
     try{
-      const r=await dbFetch(DB_ROOT+".json?_="+Date.now(),{cache:"no-store"});
-      if(!r.ok)throw new Error(String(r.status));
-      w=await r.json();
+      const get=async k=>{const r=await dbFetch(DB_ROOT+"/"+k+".json?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(String(r.status));return r.json()};
+      w=Object.fromEntries(await Promise.all(PARTS.map(async k=>[k,await get(k)])));
+      if(PARTS.every(k=>w[k]==null))w=null;
+      else if(w.ledgerOldV&&window.LED&&w.ledgerOldV!==LED.oldV())w.ledgerOld=await get("ledgerOld")||{};
     }catch(e){
       if(e.message==="401"){setSync("접속 키 필요",true);askKey()}else setSync(synced?"오프라인":"오프라인 · 이 기기 저장본",true);
       return;
@@ -1912,11 +1915,32 @@ function normLed(r,id){   /* 금액이 없으면(지운 기록에 늦게 온 입
   if(!r||typeof r!=="object"||!SAFE_ID.test(id))return null;
   const amt=Math.round(+r.amt);if(!(amt>0))return null;
   const type=["in","cancel"].includes(r.type)?r.type:"out";
-  return {id,amt,shop:String(r.shop||"").slice(0,60),memo:String(r.memo||"").slice(0,60),type,st:r.st==="new"?"new":"ok",at:+r.at||+r.u||0,src:r.src==="auto"?"auto":"manual",u:+r.u||0}}
+  return {id,amt,shop:String(r.shop||"").slice(0,60),memo:String(r.memo||"").slice(0,60),type,st:r.st==="new"?"new":"ok",at:+r.at||+r.u||0,src:r.src==="auto"?"auto":"manual",u:+r.u||0,...(r.note?{note:String(r.note).slice(0,2500)}:{})}}
+/* 다른 가계부에서 가져온 기록은 id가 x로 시작하고 /ledgerOld에 따로 둔다 (양이 많아 바뀔 때만 받음) */
+const ledOld=id=>id[0]==="x", ledPath=id=>(ledOld(id)?"ledgerOld/":"ledger/")+id;
+function ledHash(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  return (a>>>0).toString(36)+"_"+(b>>>0).toString(36)}
+/* 편한가계부 엑셀 표(첫 줄은 열 이름) → 새로 넣을 기록. 같은 줄은 늘 같은 id라 다시 불러와도 겹치지 않는다 */
+function ledImport(table,rows,now){
+  const h=table[0]||[],col=n=>h.indexOf(n),D=col("날짜"),A=col("금액"),K=col("수입/지출"),C=col("분류"),S=col("소분류"),T=col("내용"),N=col("메모"),W=col("자산");
+  if([D,A,K,C,S,T,N].includes(-1))return null;
+  const out={add:[],had:0,dup:0,move:0,bad:0},ids=new Set(rows.map(r=>r.id)),seen=new Map(),live=new Map();
+  const key=r=>ledDay(r.at)+"|"+r.type+"|"+r.amt;
+  rows.forEach(r=>{if(!ledOld(r.id))live.set(key(r),(live.get(key(r))||0)+1)});   /* 앱에 이미 적은 결제 */
+  table.slice(1).forEach(c=>{
+    if(/^이체/.test(c[K])){out.move++;return}
+    const m=/^(\d{4})\/(\d\d)\/(\d\d)(?: (\d\d):(\d\d):(\d\d))?$/.exec(c[D]),type={"지출":"out","수입":"in"}[c[K]];
+    const sig=[D,W,C,S,T,A,K].map(i=>c[i]).join("|"),n=seen.get(sig)||0;seen.set(sig,n+1);
+    const r=m&&type&&normLed({amt:c[A],type,st:"ok",u:now,at:new Date(m[1],m[2]-1,m[3],m[4]??12,m[5]||0,m[6]||0).getTime(),
+      memo:c[T]||c[S]||c[C],shop:[c[C],c[S]].filter(Boolean).join("·"),note:[c[T].length>60?c[T]:"",c[N]].filter(Boolean).join("\n")},"x"+ledHash(sig)+(n?"_"+n:""));
+    if(!r){out.bad++;return}
+    const left=live.get(key(r))||0;if(left)live.set(key(r),left-1);
+    if(ids.has(r.id))out.had++;else if(left)out.dup++;else out.add.push(r)});
+  return out}
 const ledShop=s=>s.replace(/\(주\)|㈜|주식회사|[\s()]/g,"").toLowerCase();
 /* 승인취소마다 그 전의 같은 가게 결제에서 금액을 뺌: 금액이 같은 최근 결제 먼저, 없으면 더 큰 결제의 부분취소 */
 function ledMatch(list){
-  const cut=new Map(),dead=new Set(),used=new Set(),a=[...list].sort((x,y)=>x.at-y.at),left=p=>p.amt-(cut.get(p.id)||0);
+  const cut=new Map(),dead=new Set(),used=new Set(),a=list.filter(r=>!ledOld(r.id)).sort((x,y)=>x.at-y.at),left=p=>p.amt-(cut.get(p.id)||0);
   a.forEach((c,i)=>{if(c.type!=="cancel")return;const cs=ledShop(c.shop);
     const prev=a.slice(0,i).reverse().filter(p=>p.type==="out"),same=p=>{const ps=ledShop(p.shop);return cs.includes(ps)||ps.includes(cs)};
     const p=prev.find(p=>left(p)===c.amt&&same(p))||prev.find(p=>left(p)>c.amt&&cs&&p.shop&&same(p));
@@ -1931,21 +1955,25 @@ window.LED=(()=>{
   const dlg=$("#leddlg"), body=$("#ledBody");
   const won=n=>n.toLocaleString("ko-KR")+"원";
   const native=window.Capacitor&&Capacitor.nativePromise?(m,o)=>Capacitor.nativePromise("Ledger",m,o||{}):null;
-  let rows=[], cfg=DEF, sig="", page="main", editId="", onlyNew=false, stat=null;
+  let rows=[], cfg=DEF, oldV=0, sig="", page="main", editId="", onlyNew=false, stat=null;
   let mode=(()=>{try{return localStorage.getItem(MK)==="month"?"month":"list"}catch(e){return "list"}})();
   let ym=ledDay(Date.now()).slice(0,7), sel=ledDay(Date.now());
   const norm=o=>Object.entries(o||{}).map(([id,x])=>normLed(x,id)).filter(Boolean);
   const normCfg=c=>c&&typeof c==="object"?{on:!!c.on,inc:splitTags(toArr(c.inc)),exc:splitTags(toArr(c.exc))}:DEF;
-  try{const c=JSON.parse(localStorage.getItem(CK)||"null");if(c){rows=norm(c.rows);cfg=normCfg(c.cfg)}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(CK)||"null");if(c){rows=norm(c.rows);cfg=normCfg(c.cfg);oldV=+c.oldV||0}}catch(e){}
   const bodyOf=({id,...x})=>x;
-  const save=()=>{try{localStorage.setItem(CK,JSON.stringify({rows:Object.fromEntries(rows.map(r=>[r.id,bodyOf(r)])),cfg}))}catch(e){}};
+  const save=()=>{try{localStorage.setItem(CK,JSON.stringify({rows:Object.fromEntries(rows.map(r=>[r.id,bodyOf(r)])),cfg,oldV}))}catch(e){}};
+  /* 옛 기록을 바꾸면 ledgerOldV도 바꿔, 이 기기와 다른 기기가 옛 기록을 다시 받게 한다 */
+  const stamp=upd=>{if(Object.keys(upd).some(k=>k.startsWith("ledgerOld/"))){upd.ledgerOldV=Date.now();oldV=0}return upd};
+  const write=(id,r)=>dbPatch("",stamp({[ledPath(id)]:r&&bodyOf(r)}));
   const push=()=>{if(native)native("setConfig",cfg).catch(()=>{})};
   const isNew=(r,m)=>r.st==="new"&&!m.dead.has(r.id);   /* 취소된 결제는 용도를 적을 필요가 없음 */
   const inMonth=m=>rows.filter(r=>ledDay(r.at).slice(0,7)===m);
   const total=m=>ledSum(inMonth(m),ledMatch(rows).cut);
-  function apply(r,c){
-    const s=JSON.stringify([r||{},c||null]);if(s===sig)return;sig=s;
-    rows=norm(r);cfg=normCfg(c);save();push();refresh()}
+  /* old: 옛 기록(새로 받았을 때만 있음), v: 저장소의 ledgerOldV */
+  function apply(r,c,old,v){
+    const s=JSON.stringify([r||{},c||null,v||0]);if(s===sig&&!old)return;sig=s;
+    rows=norm(r).concat(old?norm(old):v?rows.filter(x=>ledOld(x.id)):[]);oldV=v||0;cfg=normCfg(c);save();push();refresh()}
   function refresh(){badge();if(dlg.open&&page==="main")draw();if(view==="toc")render()}
   function badge(){const m=ledMatch(rows),n=rows.filter(r=>isNew(r,m)).length,c=$("#ledCnt");c.hidden=!n;c.textContent=n;$("#ledBtn").title=n?"미분류 "+n+"건":"가계부"}
   const tocRow=()=>`<button type="button" class="led-toc"><span>이번 달 지출</span><b>${won(total(ledDay(Date.now()).slice(0,7)))}</b></button>`;
@@ -1974,7 +2002,8 @@ window.LED=(()=>{
       for(let i=0;i<cells;i++){const d=ledDay(new Date(Y,M-1,1-first+i).getTime()),out=d.slice(0,7)!==ym,x=out?[]:by[d]||[],s=ledSum(x,m.cut),dow=i%7;
         h+=`<button type="button" class="cal-cell${out?" out":""}${d===now?" today":""}${d===sel?" sel":""}${dow===0?" sun":dow===6?" sat":""}" data-d="${d}" aria-label="${dayName(d)}${s?" 지출 "+won(s):""}"><span class="cal-n">${+d.slice(8)}</span>${s?`<span class="led-amt">${short(s)}</span>`:""}${x.some(r=>isNew(r,m))?`<span class="led-amt" style="color:var(--c-todo)">미분류</span>`:""}</button>`}
       h+=`</div>`+(sel.slice(0,7)===ym?dayHtml(sel,by[sel]||[],m)+(by[sel]?"":`<p class="cal-empty" style="padding:14px 0">기록이 없어요</p>`):"")}
-    h+=`<p class="cal-sub" style="margin-top:18px"><button type="button" class="cal-link" id="ledCfg">자동 기록 설정</button>${native&&!cfg.on?" · 꺼져 있어요":""}</p>`;
+    h+=`<p class="cal-sub" style="margin-top:18px"><button type="button" class="cal-link" id="ledCfg">자동 기록 설정</button>${native&&!cfg.on?" · 꺼져 있어요":""}</p>
+      <p class="cal-sub"><button type="button" class="cal-link" id="ledImp">편한가계부 파일 불러오기</button></p>`;
     const sc=body.scrollTop;body.innerHTML=h;body.scrollTop=sc}
   /* 달력 칸은 좁아서 만 원 단위로 줄임 */
   const short=n=>n<1e4?n.toLocaleString("ko-KR"):(n/1e4).toLocaleString("ko-KR",{maximumFractionDigits:n<1e6?1:0})+"만";
@@ -1986,14 +2015,15 @@ window.LED=(()=>{
       <label>용도<input id="leMemo" maxlength="60" autocomplete="off" placeholder="예: 장보기" value="${esc(r?r.memo:"")}"></label>
       <label>금액(원)<input id="leAmt" inputmode="numeric" autocomplete="off" placeholder="20,000" required value="${r?r.amt.toLocaleString("ko-KR"):""}"></label>
       <label>결제한 곳<input id="leShop" maxlength="60" autocomplete="off" placeholder="예: 이마트" value="${esc(r?r.shop:"")}"></label>
+      <label>메모<textarea id="leNote" rows="2" maxlength="2500">${esc(r&&r.note||"")}</textarea></label>
       <label>날짜·시각<input id="leAt" type="datetime-local" required value="${ledDay(d.getTime())}T${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}"></label>
       <label>종류<select id="leType">${opt("out","지출")}${opt("in","입금")}${r&&r.type==="cancel"?opt("cancel","승인취소"):""}</select></label>
       <div class="led-acts">${r?`<button type="button" class="ghost" id="leDel">삭제</button>`:"<span></span>"}<button class="btn">저장</button></div></form>`;
     $("#ledForm").onsubmit=e=>{e.preventDefault();
-      const id=r?r.id:newId("m"), n=normLed({amt:$("#leAmt").value.replace(/[^\d]/g,""),shop:$("#leShop").value.trim(),memo:$("#leMemo").value.trim(),type:$("#leType").value,st:"ok",at:new Date($("#leAt").value).getTime(),src:r?r.src:"manual",u:Date.now()},id);
+      const id=r?r.id:newId("m"), n=normLed({amt:$("#leAmt").value.replace(/[^\d]/g,""),shop:$("#leShop").value.trim(),memo:$("#leMemo").value.trim(),note:$("#leNote").value.trim(),type:$("#leType").value,st:"ok",at:new Date($("#leAt").value).getTime(),src:r?r.src:"manual",u:Date.now()},id);
       if(!n){toast("금액을 숫자로 넣어 주세요");$("#leAmt").focus();return}
-      rows=rows.filter(x=>x.id!==id).concat(n);dbPut("/ledger/"+id,bodyOf(n));if(!r)onlyNew=false;ym=ledDay(n.at).slice(0,7);sel=ledDay(n.at);back();toast("가계부에 기록했어요")};
-    if(r)$("#leDel").onclick=()=>{if(!confirm("이 기록을 삭제할까요?"))return;rows=rows.filter(x=>x.id!==r.id);dbDel("/ledger/"+r.id);back();toast("삭제했어요")};
+      rows=rows.filter(x=>x.id!==id).concat(n);write(id,n);if(!r)onlyNew=false;ym=ledDay(n.at).slice(0,7);sel=ledDay(n.at);back();toast("가계부에 기록했어요")};
+    if(r)$("#leDel").onclick=()=>{if(!confirm("이 기록을 삭제할까요?"))return;rows=rows.filter(x=>x.id!==r.id);write(r.id,null);back();toast("삭제했어요")};
     body.scrollTop=0;if(!r||!r.memo)$("#leMemo").focus()}
   function back(){page="main";save();badge();draw();if(view==="toc")render()}
   function setCfg(c){cfg={...cfg,...c};save();push();dbPut("/ledgerCfg",cfg);drawCfg()}
@@ -2009,6 +2039,7 @@ window.LED=(()=>{
       <p><button type="button" class="btn" data-n="openAccess">알림 읽기 설정</button></p>
       ${stat.access?"":`<p>스위치가 회색이거나 '제한된 설정'이 나오면: 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켜 주세요.<br><button type="button" class="cal-link" data-n="openAppInfo">앱 정보 열기</button></p>`}
       <p>${stat.notify?"✓ 빠른 입력 알림을 띄울 수 있어요":"② 빠른 입력 알림을 띄우려면 알림을 허용해 주세요."}</p>${stat.notify?"":`<p><button type="button" class="btn" data-n="requestNotify">알림 허용</button></p>`}
+      <p>${stat.popup?"✓ 결제하면 입력창이 화면 가운데에 바로 떠요":"③ 결제하자마자 입력창을 띄우려면 '다른 앱 위에 표시'를 허용해 주세요."}</p>${stat.popup?"":`<p><button type="button" class="btn" data-n="openPopup">입력창 허용</button></p>`}
       ${stat.pending?`<p>아직 보내지 못한 기록 ${stat.pending}건 (인터넷이 되면 보내요)</p>`:""}</div>`;
     h+=words("inc","포함할 단어","이 중 하나라도 들어 있는 알림만 기록해요.")+words("exc","제외할 단어","이 단어가 들어 있으면 기록하지 않아요.");
     if(native)h+=`<div class="led-cfg"><h4>문자로 확인해 보기</h4><p>받은 결제 문자를 붙여 넣으면 어떻게 읽는지 보여줘요. 저장하지 않아요.</p>
@@ -2032,15 +2063,28 @@ window.LED=(()=>{
     else if(q(".led-new")){onlyNew=!onlyNew;draw()}
     else if(b=q(".cal-cell")){sel=b.dataset.d;ym=sel.slice(0,7);draw()}
     else if(b=q(".led-row")){editId=b.dataset.id;go("edit")}
-    else if(q("#ledCfg"))go("cfg")});
+    else if(q("#ledCfg"))go("cfg");
+    else if(q("#ledImp"))$("#ledFile").click()});
   $("#ledBtn").onclick=open;$("#ledClose").onclick=close;$("#ledAdd").onclick=()=>{editId="";go("edit")};
   dlg.addEventListener("cancel",e=>{e.preventDefault();close()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dlg.open&&page==="cfg")readStat()});
   badge();
   const importRows=a=>{const upd={},have=new Set(rows.map(r=>r.id));
-    (Array.isArray(a)?a:[]).forEach(x=>{const r=x&&normLed(x,cleanId(x.id));if(r&&!have.has(r.id)){rows.push(r);upd["ledger/"+r.id]=bodyOf(r)}});save();refresh();return upd};
-  return {apply,open,tocRow,importRows,all:()=>rows};
+    (Array.isArray(a)?a:[]).forEach(x=>{const r=x&&normLed(x,cleanId(x.id));if(r&&!have.has(r.id)){rows.push(r);upd[ledPath(r.id)]=bodyOf(r)}});stamp(upd);save();refresh();return upd};
+  /* 편한가계부가 내보내는 .xls는 이름만 엑셀이고 속은 HTML 표 */
+  $("#ledFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+    if(!synced||!getDbKey()){toast("먼저 동기화가 끝난 뒤 다시 해 주세요");return}
+    const doc=new DOMParser().parseFromString(await f.text(),"text/html");
+    const o=ledImport([...doc.querySelectorAll("tr")].map(t=>[...t.cells].map(c=>c.textContent.replace(/\u00a0/g," ").trim())),rows,Date.now());
+    if(!o){toast("편한가계부에서 내보낸 엑셀 파일이 아니에요");return}
+    const skip=[[o.had,"이미 가져온 기록"],[o.dup,"앱에 이미 적은 결제"],[o.move,"이체(지출이 아님)"],[o.bad,"읽지 못한 줄(0원 등)"]].filter(x=>x[0]).map(x=>`${x[1]} ${x[0].toLocaleString("ko-KR")}건`).join("\n");
+    if(!o.add.length){toast("새로 넣을 기록이 없어요");return}
+    if(!confirm(`${o.add.length.toLocaleString("ko-KR")}건을 가계부에 넣을까요?`+(skip?"\n\n넣지 않는 것\n"+skip:"")))return;
+    rows=rows.concat(o.add);
+    for(let i=0;i<o.add.length;i+=1000)dbPatch("",stamp(Object.fromEntries(o.add.slice(i,i+1000).map(r=>[ledPath(r.id),bodyOf(r)]))));   /* 중계 서버는 한 번에 2MB까지 */
+    save();refresh();toast("가져왔어요. '동기화됨'이 뜰 때까지 앱을 닫지 마세요")};
+  return {apply,open,tocRow,importRows,all:()=>rows,oldV:()=>oldV};
 })();
 if(view==="toc")render();
 
