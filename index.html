@@ -486,6 +486,12 @@ html:not([data-theme="dark"]) .toast{background:var(--accent);border-radius:0;fo
 .toc-row:hover b,.toc-row:focus-visible b{background:linear-gradient(transparent 40%,color-mix(in srgb,var(--c) 40%,transparent) 40% 92%,transparent 92%)}
 .toc-done{border:0;background:none;padding:4px 2px;font-family:var(--mono);font-size:12px;color:var(--muted);cursor:pointer}
 .toc-done:hover{color:var(--ink);text-decoration:underline}
+.toc-new-h{margin:22px 0 4px;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:.04em}
+.toc-new{list-style:none;margin:0 0 22px;padding:0}
+.toc-new-ev{display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.toc-new-ev span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.toc-new-ev b{font-weight:400;font-size:15px;display:flex;align-items:center;gap:7px}
+.toc-new-ev i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .pgno{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin:-8px 0 18px;letter-spacing:.1em}
 .pgno:empty{display:none}
 .toc-tab{display:none!important}
@@ -1488,7 +1494,7 @@ function render(){
     $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;$("#title").classList.add("no-add");{const t0=new Date();t0.setHours(0,0,0,0);const tn=notes.filter(z=>z.t>=t0.getTime()).length;$("#sub").textContent=(tn?"오늘 넣은 생각 "+tn+"개 · ":"")+"칸을 누르거나 종이를 옆으로 넘겨 보세요"}
     $("#tagBar").innerHTML="";$("#pinnedWrap").innerHTML="";
     $("#listWrap").innerHTML=(window.LED?LED.tocRow():"")+`<ol class="toc">${DRAWERS.map((x,k)=>{const n=notes.filter(z=>z.d===x.id&&!z.done).length;
-      return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button>`;
+      return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button>`+(window.CAL?CAL.newHtml():"");
     if(matchMedia("(max-width:760px)").matches){const nv=$("#drawers");nv.scrollLeft=0}
     return;
   }
@@ -2207,6 +2213,14 @@ if(view==="toc")render();
   badge();
   /* 배지용 목록은 백그라운드로 갱신 */
   async function bg(){if(!getKey()||busy)return;try{const t=today();cache=await fetchRange(t,plus(t,DAYS));try{localStorage.setItem(CK,JSON.stringify(cache))}catch(e){}badge();if(dlg.open&&mode==="list")render()}catch(e){}}
+  /* 목차 아래: 최근 7일 안에 새로 등록한 다가오는 일정 */
+  window.CAL={newHtml(){const t=today(),cut=Date.now()-7*864e5,seen=new Set();
+    const l=(cache&&cache.events||[]).slice().sort((a,b)=>a.start.localeCompare(b.start)).filter(e=>e.created>cut&&(e.end||e.start).slice(0,10)>=t&&!seen.has(e.title+e.created)&&seen.add(e.title+e.created)).sort((a,b)=>b.created-a.created).slice(0,5);
+    return l.length?`<h3 class="toc-new-h">새로 등록한 일정</h3><ul class="toc-new">${l.map(e=>`<li><button type="button" class="toc-new-ev"><span>${esc(dayLabel(e.start.slice(0,10)))} ${e.allDay?"":esc(e.start.slice(11,16))}</span><b><i style="${col(e)?"background:"+col(e):""}"></i>${esc(e.title)}</b></button></li>`).join("")}</ul>`:""}};
+  $("#listWrap").addEventListener("click",e=>{if(e.target.closest(".toc-new-ev"))open()});
+  const tocAgain=()=>{if(view==="toc")window.render()};
+  {const b0=badge;badge=()=>{b0();tocAgain()}}
+  tocAgain();
   if(getKey()&&(!cache||Date.now()-(cache.at||0)>30*60e3))setTimeout(bg,1500);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&getKey()&&cache&&Date.now()-(cache.at||0)>30*60e3)bg()});
 })();
