@@ -1646,10 +1646,16 @@ function applyView(v){view=v;tagF="";try{localStorage.setItem("thought-drawer-vi
 function scroller(){const ps=$("#pageScroll");return ps&&getComputedStyle(ps).display!=="contents"?ps:null}
 function pageClone(){   /* 지금 보이는 쪽을 그대로 복사(입력칸·id 제외), 스크롤 위치도 그대로 */
   const m=document.querySelector("main"), f=document.createElement("div");f.className="leaf-pg";
-  const sc=scroller();if(sc&&sc.scrollTop)f.style.marginTop=(-sc.scrollTop)+"px";
+  const sc=scroller();f.dataset.sy=sc?sc.scrollTop:0;
   [...($("#pageScroll")||m).children].forEach(c=>{if(c.matches(".quick,.leaf,.leaf-under,.cast"))return;
     const k=c.cloneNode(true);k.removeAttribute("id");k.querySelectorAll("[id]").forEach(x=>{x.setAttribute("data-cid",x.id);x.removeAttribute("id")});f.appendChild(k)});
   return f;
+}
+/* 복사한 쪽을 실제 쪽 글자 자리에 그대로 겹치게(.leaf-pg 고정 여백을 덮어씀): 어긋나면 넘긴 뒤 진짜 쪽으로 바뀔 때 글이 튐 */
+function fitPg(pg){
+  const src=scroller()||document.querySelector("main"),cs=getComputedStyle(src),s=src.getBoundingClientRect(),h=pg.parentNode.getBoundingClientRect();
+  const pl=parseFloat(cs.paddingLeft),pt=parseFloat(cs.paddingTop);
+  pg.style.cssText=`display:${cs.display==="flex"?"flex":"flow-root"};flex-direction:${cs.flexDirection};gap:${cs.gap};padding:0;width:${src.clientWidth-pl-parseFloat(cs.paddingRight)}px;margin:${s.top+src.clientTop+pt-h.top-pg.dataset.sy}px 0 0 ${s.left+src.clientLeft+pl-h.left}px`;
 }
 function makeLeaf(content){
   const l=document.createElement("div");l.className="leaf";l.setAttribute("aria-hidden","true");
@@ -1671,6 +1677,7 @@ function beginFlip(dir,to){   /* dir 1: 다음 쪽(앞으로), -1: 이전 쪽 */
   if(dir>0){leaf=makeLeaf(pageClone());applyView(to);if(sc)sc.scrollTop=0;m.append(leaf,cast)}
   else{under=document.createElement("div");under.className="leaf-under";under.appendChild(pageClone());m.append(under);
     applyView(to);if(sc)sc.scrollTop=0;leaf=makeLeaf(pageClone());m.append(cast,leaf)}
+  m.querySelectorAll(".leaf-pg").forEach(fitPg);
   flip={dir,leaf,under,cast,from,to,w:m.clientWidth,shade:leaf.querySelector(".leaf-shade")};lastFlip=performance.now();
   setFlip(dir>0?0:1);
 }
