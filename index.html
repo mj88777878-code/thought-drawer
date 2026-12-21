@@ -486,12 +486,6 @@ html:not([data-theme="dark"]) .toast{background:var(--accent);border-radius:0;fo
 .toc-row:hover b,.toc-row:focus-visible b{background:linear-gradient(transparent 40%,color-mix(in srgb,var(--c) 40%,transparent) 40% 92%,transparent 92%)}
 .toc-done{border:0;background:none;padding:4px 2px;font-family:var(--mono);font-size:12px;color:var(--muted);cursor:pointer}
 .toc-done:hover{color:var(--ink);text-decoration:underline}
-.toc-new-h{margin:22px 0 4px;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:.04em}
-.toc-new{list-style:none;margin:0 0 22px;padding:0}
-.toc-new-ev{display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
-.toc-new-ev span{font-family:var(--mono);font-size:12px;color:var(--muted)}
-.toc-new-ev b{font-weight:400;font-size:15px;display:flex;align-items:center;gap:7px}
-.toc-new-ev i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .pgno{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin:-8px 0 18px;letter-spacing:.1em}
 .pgno:empty{display:none}
 .toc-tab{display:none!important}
@@ -1494,14 +1488,15 @@ function render(){
     $("#title").innerHTML=`<span class="en">contents</span><span class="ko">차례</span>`;$("#title").classList.add("no-add");{const t0=new Date();t0.setHours(0,0,0,0);const tn=notes.filter(z=>z.t>=t0.getTime()).length;$("#sub").textContent=(tn?"오늘 넣은 생각 "+tn+"개 · ":"")+"칸을 누르거나 종이를 옆으로 넘겨 보세요"}
     $("#tagBar").innerHTML="";$("#pinnedWrap").innerHTML="";
     $("#listWrap").innerHTML=(window.LED?LED.tocRow():"")+`<ol class="toc">${DRAWERS.map((x,k)=>{const n=notes.filter(z=>z.d===x.id&&!z.done).length;
-      return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button><button type="button" class="toc-done" data-v="new">📅 최근 등록 일정</button>`;
+      return `<li><button type="button" class="toc-row" data-v="${x.id}" style="--c:var(${x.color})"><span class="toc-no">${String(k+1).padStart(2,"0")}</span><span class="toc-name"><b><i aria-hidden="true">${esc(x.icon)}</i>${esc(x.name)}${koOf(x)?`<em class="ko">${koOf(x)}</em>`:""}</b><small>${esc(x.hint)} · ${n}개</small></span><span class="toc-dots"></span><span class="toc-pg">p.${k+1}</span></button></li>`}).join("")}</ol><button type="button" class="toc-done" data-v="done">✓ 완료함 ${notes.filter(z=>z.done).length}</button><button type="button" class="toc-done" data-v="new">🆕 최근 등록글</button>`;
     if(matchMedia("(max-width:760px)").matches){const nv=$("#drawers");nv.scrollLeft=0}
     return;
   }
   if(view==="new"&&!q){
-    $("#title").innerHTML=`<span class="en">new plans</span><span class="ko">최근 등록 일정</span>`;$("#title").classList.add("no-add");$("#sub").textContent="새로 등록한 일정 · 최근에 넣은 것부터";
+    $("#title").innerHTML=`<span class="en">new</span><span class="ko">최근 등록글</span>`;$("#title").classList.add("no-add");$("#sub").textContent="모든 서랍에 새로 적은 글 · 최근 30일, 최신순";
     $("#tagBar").innerHTML="";$("#pinnedWrap").innerHTML="";
-    $("#listWrap").innerHTML=window.CAL?CAL.newHtml():"";
+    {const cut=Date.now()-30*864e5,l=notes.filter(n=>n.t>=cut).sort((a,b)=>b.t-a.t);
+    $("#listWrap").innerHTML=l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty">${loading?"공유 서랍을 불러오는 중이에요…":"최근 30일 동안 새로 적은 글이 없어요"}</div>`}
     return;
   }
   const base=notes.filter(n=>(isDone?n.done:!n.done&&(q||n.d===view))&&(!q||(n.title+n.body+n.tags.join(" ")).toLowerCase().includes(q)));
@@ -1644,7 +1639,7 @@ $("#qText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)qu
 
 /* ── 모바일 다이어리: 표지 → 목차 → 카테고리 쪽, 손가락을 따라 넘어가는 종이 ── */
 const mq=matchMedia("(max-width:760px)");
-const PAGES=()=>["toc","new",...DRAWERS.map(d=>d.id)];   /* 목차 다음 쪽 = 최근 등록 일정 */
+const PAGES=()=>["toc","new",...DRAWERS.map(d=>d.id)];   /* 목차 다음 쪽 = 최근 등록글 */
 const noMotion=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 let flip=null, justDragged=false, lastFlip=0;
 function applyView(v){view=v;tagF="";try{localStorage.setItem("thought-drawer-view",v)}catch(e){}render()}
@@ -2219,17 +2214,7 @@ if(view==="toc")render();
   badge();
   /* 배지용 목록은 백그라운드로 갱신 */
   async function bg(){if(!getKey()||busy)return;try{const t=today();cache=await fetchRange(t,plus(t,DAYS));try{localStorage.setItem(CK,JSON.stringify(cache))}catch(e){}badge();if(dlg.open&&mode==="list")render()}catch(e){}}
-  /* 목차 다음 쪽: 최근 30일 안에 새로 등록한 다가오는 일정, 등록한 날짜별로 최신순 */
-  window.CAL={newHtml(){if(!getKey())return `<p class="empty">캘린더를 연결하면 새로 등록한 일정이 여기 보여요</p>`;
-    const t=today(),cut=Date.now()-30*864e5,seen=new Set();
-    const l=(cache&&cache.events||[]).slice().sort((a,b)=>a.start.localeCompare(b.start)).filter(e=>e.created>cut&&(e.end||e.start).slice(0,10)>=t&&!seen.has(e.title+e.created)&&seen.add(e.title+e.created)).sort((a,b)=>b.created-a.created);
-    if(!l.length)return `<p class="empty">최근 30일 동안 새로 등록한 일정이 없어요</p>`;
-    const g={};l.forEach(e=>{const d=new Date(e.created),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");(g[k]||(g[k]=[])).push(e)});
-    return Object.keys(g).map(k=>`<h3 class="toc-new-h">${esc(dayLabel(k))} 등록</h3><ul class="toc-new">${g[k].map(e=>`<li><button type="button" class="toc-new-ev"><span>${esc(dayLabel(e.start.slice(0,10)))} ${e.allDay?"":esc(e.start.slice(11,16))}</span><b><i style="${col(e)?"background:"+col(e):""}"></i>${esc(e.title)}</b></button></li>`).join("")}</ul>`).join("")}};
-  $("#listWrap").addEventListener("click",e=>{if(e.target.closest(".toc-new-ev"))open()});
-  const tocAgain=()=>{if(view==="new")window.render()};
-  {const b0=badge;badge=()=>{b0();tocAgain()}}
-  tocAgain();
+
   if(getKey()&&(!cache||Date.now()-(cache.at||0)>30*60e3))setTimeout(bg,1500);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&getKey()&&cache&&Date.now()-(cache.at||0)>30*60e3)bg()});
 })();
