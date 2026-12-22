@@ -154,6 +154,11 @@ dialog h3{font-size:20px;margin-bottom:14px}
 .f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:13px;color:var(--muted)}
 .f input,.f select,.f textarea{border:1px solid var(--line);border-bottom-color:var(--accent);border-radius:6px;background:var(--card);padding:9px 10px;color:var(--ink);font-size:15px}
 .f textarea{min-height:140px;resize:vertical}
+html .f textarea#fLoc{min-height:0;resize:none}
+.locmap{display:flex;flex-wrap:wrap;gap:8px}#fLocMap{margin-bottom:14px}.locmap:empty{display:none}
+html .locmap a.ghost{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;font-size:13px;text-decoration:none}
+.loc{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vloc{margin-top:14px}.vloc p{margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--bar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
   border:1px solid var(--line);color:var(--ink);padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
@@ -1166,6 +1171,8 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
     <label class="f">카테고리<select id="fDrawer"></select></label>
     <label class="f">제목<input id="fTitle" maxlength="80" required></label>
     <label class="f">내용<textarea id="fBody"></textarea></label>
+    <label class="f">위치<textarea id="fLoc" rows="2" maxlength="500" placeholder="가게 이름·주소 또는 지도 공유 링크"></textarea></label>
+    <div class="locmap" id="fLocMap"></div>
     <div class="f">태그 <span style="font-size:12px">— 눌러서 고르거나 직접 입력(쉼표로 구분)</span>
       <div class="tagbar tpick" id="fTagPick"></div>
       <input id="fTags" placeholder="예: 바다, 가족" aria-label="태그 직접 입력">
@@ -1203,6 +1210,7 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
     <div class="vdate" id="vDate"></div>
     <h2 id="vTitle"></h2>
     <div class="vbody" id="vBody"></div>
+    <div class="vloc" id="vLoc" hidden></div>
     <div class="vtags" id="vTags"></div>
   </article>
   <div class="vfoot"><button type="button" class="ghost" id="vPin">☆ 고정</button><button type="button" class="ghost" id="vDone">✓ 완료</button></div>
@@ -1302,11 +1310,21 @@ let loading=true, synced=false, remoteSig="", queue=[], flushing=false, pulling=
 const cleanId=s=>String(s==null?"":s).replace(/[.#$\[\]\/\s]/g,"_").slice(0,60);
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toArr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
-const noteBody=n=>({d:n.d,title:n.title,body:n.body,tags:n.tags,pin:!!n.pin,t:n.t,done:n.done||0,due:n.due||"",u:n.u||n.t});
+/* LOC-LOGIC-START */
+const LOC_URL=/(?:https?:\/\/)?((?:naver\.me|(?:[a-z]+\.)?(?:map|place)\.naver\.com|kko\.to|kko\.kakao\.com|(?:[a-z]+\.)?map\.kakao\.com)\/\S*)/i;   /* 네이버·카카오 지도 주소만 링크로 인정 */
+function locName(s){s=String(s||"");return s.replace(LOC_URL," ").replace(/\[(?:네이버\s*지도|카카오\s*맵)\]/g," ").replace(/\s+/g," ").trim()||(LOC_URL.test(s)?"지도 링크":"")}
+function locLinks(s){
+  const m=String(s||"").match(LOC_URL);if(m)return [[(/^[^/]*naver/i.test(m[1])?"네이버지도":"카카오맵")+"에서 열기","https://"+m[1]]];
+  const q=encodeURIComponent(locName(s));
+  return q?[["네이버지도에서 찾기","https://map.naver.com/p/search/"+q],["카카오맵에서 찾기","https://map.kakao.com/link/search/"+q]]:[];
+}
+/* LOC-LOGIC-END */
+const locBtns=s=>locLinks(s).map(([t,u])=>`<a class="ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`).join("");
+const noteBody=n=>({d:n.d,title:n.title,body:n.body,loc:n.loc||"",tags:n.tags,pin:!!n.pin,t:n.t,done:n.done||0,due:n.due||"",u:n.u||n.t});
 function normNote(n,id){
   let d=typeof n.d==="string"?n.d:"log", tags=toArr(n.tags).map(String);
   if(d==="thanks"){d="dream";if(!tags.includes("감사"))tags.push("감사")}
-  return {id,d,title:String(n.title||""),body:String(n.body||""),tags,pin:!!n.pin,t:+n.t||Date.now(),u:+n.u||+n.t||Date.now(),done:+n.done||0,due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:""}}
+  return {id,d,title:String(n.title||""),body:String(n.body||""),loc:String(n.loc||""),tags,pin:!!n.pin,t:+n.t||Date.now(),u:+n.u||+n.t||Date.now(),done:+n.done||0,due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:""}}
 function sampleNotes(){
   const t=Date.now(), day=864e5;
   return [
@@ -1460,6 +1478,7 @@ function card(n){
   return `<article class="note${n.done?" is-done":""}" style="--c:var(${d.color})" data-open="${n.id}" tabindex="0" aria-label="${esc(n.title)} 열기">
     ${d.track||n.done?`<div class="nt"><button type="button" class="circ${n.done?" on":""}" data-a="${n.done?"undone":"done"}" data-id="${n.id}" aria-label="${n.done?"완료 취소":"완료"}">✓</button><h3>${n.pin?'<span class="pinmk" title="고정">★</span>':""}${esc(n.title)}</h3></div>`:`<h3>${n.pin?'<span class="pinmk" title="고정">★</span>':""}${esc(n.title)}</h3>`}
     ${n.body?`<p>${esc(n.body)}</p>`:""}
+    ${n.loc?`<div class="loc">📍 ${esc(locName(n.loc))}</div>`:""}
     <div class="meta">
       <div class="tags"><span class="tag">${esc(d.name)}${koOf(d)?" "+koOf(d):""}</span>${d.track&&n.due?(()=>{const x=dday(n.due);const c=n.done?"":x.k<0?" over":x.k<=3?" soon":"";return `<span class="due${c}" title="목표 완료일">목표 ${fmt(new Date(n.due+"T00:00:00"))}${n.done?"":" · "+x.label}</span>`})():""}${n.tags.map(t=>`<button type="button" class="tag" data-tag="${esc(t)}" aria-label="#${esc(t)} 태그만 보기">#${esc(t)}</button>`).join("")}</div>
       <span>${n.done?"완료 "+fmt(n.done):fmt(n.t)}</span>
@@ -1495,7 +1514,7 @@ function render(){
     $("#listWrap").innerHTML=l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty">${loading?"공유 서랍을 불러오는 중이에요…":"최근 30일 동안 새로 적은 글이 없어요"}</div>`}
     return;
   }
-  const base=notes.filter(n=>(isDone?n.done:!n.done&&(q||n.d===view))&&(!q||(n.title+n.body+n.tags.join(" ")).toLowerCase().includes(q)));
+  const base=notes.filter(n=>(isDone?n.done:!n.done&&(q||n.d===view))&&(!q||(n.title+n.body+n.loc+n.tags.join(" ")).toLowerCase().includes(q)));
   const tc={};base.forEach(n=>new Set(n.tags).forEach(t=>{tc[t]=(tc[t]||0)+1}));
   if(tagF&&!tc[tagF])tc[tagF]=0;
   const tags=Object.entries(tc).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ko"));
@@ -1518,6 +1537,7 @@ function syncDlg(){
   const ts=tagsFor(did);cur.forEach(t=>{if(!ts.includes(t))ts.push(t)});
   $("#fTagPick").innerHTML=ts.map(t=>`<button type="button" data-pick="${esc(t)}" aria-pressed="${cur.includes(t)}">#${esc(t)}</button>`).join("");
   $("#fDueWrap").hidden=!(d&&d.track);
+  $("#fLocMap").innerHTML=locBtns($("#fLoc").value);
 }
 $("#fTagPick").addEventListener("click",e=>{
   const b=e.target.closest("[data-pick]");if(!b)return;
@@ -1525,7 +1545,7 @@ $("#fTagPick").addEventListener("click",e=>{
   cur=cur.includes(t)?cur.filter(x=>x!==t):[...cur,t];
   $("#fTags").value=cur.join(", ");syncDlg();
 });
-$("#fTags").addEventListener("input",syncDlg);
+$("#fTags").addEventListener("input",syncDlg);$("#fLoc").addEventListener("input",syncDlg);
 $("#fDrawer").addEventListener("change",()=>{   /* 카테고리 바꾸면 다른 카테고리 전용 태그는 정리 */
   const keep=tagsFor($("#fDrawer").value);
   if(!editId)$("#fTags").value=splitTags($("#fTags").value).filter(t=>keep.includes(t)).join(", ");
@@ -1540,12 +1560,13 @@ function openDlg(id,text){
   $("#fDrawer").value=dmap[wantD]?wantD:fbId();
   $("#fTitle").value=n?n.title:(text||"");
   $("#fBody").value=n?n.body:"";
+  $("#fLoc").value=n?n.loc:"";
   $("#fTags").value=n?n.tags.join(", "):(tagF||"");
   $("#fDue").value=n?n.due:"";
   $("#fPin").checked=n?!!n.pin:false;
   $("#fMeta").textContent=n?("만든 날 "+fmt(n.t)+(n.u&&n.u-n.t>6e4?" · 고친 날 "+fmt(n.u):"")):"Ctrl+Enter로 바로 저장";
   if(!n&&!text){try{const dr=JSON.parse(localStorage.getItem(DRAFT)||"null");
-    if(dr&&(dr.title||dr.body)){if(dmap[dr.d])$("#fDrawer").value=dr.d;$("#fTitle").value=dr.title||"";$("#fBody").value=dr.body||"";$("#fTags").value=dr.tags||"";setTimeout(()=>toast("쓰다 만 메모를 이어서 불러왔어요"),50)}}catch(e){}}
+    if(dr&&(dr.title||dr.body||dr.loc)){if(dmap[dr.d])$("#fDrawer").value=dr.d;$("#fTitle").value=dr.title||"";$("#fBody").value=dr.body||"";$("#fLoc").value=dr.loc||"";$("#fTags").value=dr.tags||"";setTimeout(()=>toast("쓰다 만 메모를 이어서 불러왔어요"),50)}}catch(e){}}
   dlgSnap=null;setTimeout(()=>{dlgSnap=snapDlg()},0);
   syncDlg();
   $("#dlg").showModal();
@@ -1553,7 +1574,7 @@ function openDlg(id,text){
 }
 $("#form").addEventListener("submit",e=>{
   const tags=splitTags($("#fTags").value), did=$("#fDrawer").value;
-  const data={d:did,title:$("#fTitle").value.trim(),body:$("#fBody").value,tags,due:dmap[did]&&dmap[did].track?$("#fDue").value:"",pin:$("#fPin").checked};
+  const data={d:did,title:$("#fTitle").value.trim(),body:$("#fBody").value,loc:$("#fLoc").value.trim(),tags,due:dmap[did]&&dmap[did].track?$("#fDue").value:"",pin:$("#fPin").checked};
   if(!editId){try{localStorage.removeItem(DRAFT)}catch(e){}}dlgSnap=null;setTimeout(backToView,0);
   if(editId){const n=notes.find(n=>n.id===editId);Object.assign(n,data,{u:Date.now()});dbPatch("/notes/"+n.id,noteBody(n));toast("수정했어요")}
   else{const t=Date.now(),n={id:newId("n"),pin:false,t,u:t,...data};notes.push(n);dbPut("/notes/"+n.id,noteBody(n));toast("서랍에 넣었어요")}
@@ -1561,17 +1582,17 @@ $("#form").addEventListener("submit",e=>{
 });
 const DRAFT="thought-drawer-draft";
 let dlgSnap=null;
-const snapDlg=()=>JSON.stringify(["#fDrawer","#fTitle","#fBody","#fTags","#fDue"].map(x=>$(x).value).concat($("#fPin").checked));
+const snapDlg=()=>JSON.stringify(["#fDrawer","#fTitle","#fBody","#fLoc","#fTags","#fDue"].map(x=>$(x).value).concat($("#fPin").checked));
 const dlgDirty=()=>editId&&dlgSnap!=null&&snapDlg()!==dlgSnap;
 function saveDraft(){
-  if(editId)return;const dr={d:$("#fDrawer").value,title:$("#fTitle").value,body:$("#fBody").value,tags:$("#fTags").value};
-  try{if(dr.title.trim()||dr.body.trim())localStorage.setItem(DRAFT,JSON.stringify(dr));else localStorage.removeItem(DRAFT)}catch(e){}
+  if(editId)return;const dr={d:$("#fDrawer").value,title:$("#fTitle").value,body:$("#fBody").value,loc:$("#fLoc").value,tags:$("#fTags").value};
+  try{if(dr.title.trim()||dr.body.trim()||dr.loc.trim())localStorage.setItem(DRAFT,JSON.stringify(dr));else localStorage.removeItem(DRAFT)}catch(e){}
 }
-["#fTitle","#fBody","#fTags"].forEach(x=>$(x).addEventListener("input",saveDraft));
+["#fTitle","#fBody","#fLoc","#fTags"].forEach(x=>$(x).addEventListener("input",saveDraft));
 $("#fDrawer").addEventListener("change",saveDraft);
 function tryClose(){
   if(dlgDirty()&&!confirm("고친 내용을 저장하지 않고 닫을까요?"))return;
-  if(!editId&&($("#fTitle").value.trim()||$("#fBody").value.trim()))toast("쓰던 내용은 임시저장해 뒀어요");
+  if(!editId&&($("#fTitle").value.trim()||$("#fBody").value.trim()||$("#fLoc").value.trim()))toast("쓰던 내용은 임시저장해 뒀어요");
   dlgSnap=null;$("#dlg").close();backToView();
 }
 $("#cancel").onclick=tryClose;
@@ -1585,6 +1606,7 @@ function openView(id){
   $("#vDate").textContent=new Date(n.t).toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"short"})+(n.u-n.t>6e4?" · 고친 날 "+fmt(n.u):"");
   $("#vTitle").innerHTML=(n.pin?'<span class="pinmk">★</span>':"")+esc(n.title);
   $("#vBody").textContent=n.body||"";
+  $("#vLoc").hidden=!n.loc;$("#vLoc").innerHTML=n.loc?`<p>📍 ${esc(locName(n.loc))}</p><div class="locmap">${locBtns(n.loc)}</div>`:"";
   $("#vTags").innerHTML=(d.track&&n.due?`<span class="due">목표 ${fmt(new Date(n.due+"T00:00:00"))}${n.done?"":" · "+dday(n.due).label}</span>`:"")+n.tags.map(t=>`<span>#${esc(t)}</span>`).join("");
   $("#vPin").textContent=n.pin?"★ 고정 풀기":"☆ 맨 위에 고정";
   $("#vDone").textContent=n.done?"↺ 되돌리기":"✓ 완료";$("#vDone").hidden=!(d.track||n.done);
