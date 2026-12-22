@@ -2043,9 +2043,10 @@ window.LED=(()=>{
     if(!kinds.some(x=>x[0]===kind))kind="";
     const l=all.filter(r=>(!onlyNew||isNew(r,m))&&(!kind||ledCat(r)===kind)), by={};l.forEach(r=>(by[ledDay(r.at)]=by[ledDay(r.at)]||[]).push(r));
     const [Y,M]=ym.split("-").map(Number), now=ledDay(Date.now());
+    const avg=ym===now.slice(0,7)?Math.round(ledSum(all.filter(r=>ledDay(r.at)<=now),m.cut)/+now.slice(8)):0;   /* 이번 달만: 오늘까지 지출 ÷ 오늘까지 날 수 */
     let h=`<div class="cal-mode" role="tablist"><button type="button" role="tab" data-m="list" aria-selected="${mode==="list"}">목록</button><button type="button" role="tab" data-m="month" aria-selected="${mode==="month"}">달력</button></div>
       <div class="cal-mhead"><button type="button" class="ghost" data-mv="-1" aria-label="이전 달">‹</button><b>${Y}년 ${M}월</b><button type="button" class="ghost" data-mv="1" aria-label="다음 달">›</button>${ym!==now.slice(0,7)?`<button type="button" class="ghost cal-today" data-mv="0">이번 달</button>`:""}</div>
-      <div class="led-sum">지출 합계 <b>${won(ledSum(all,m.cut))}</b>${nNew?`<button type="button" class="led-new" aria-pressed="${onlyNew}">미분류 ${nNew}건</button>`:""}</div>
+      <div class="led-sum">지출 합계 <b>${won(ledSum(all,m.cut))}</b>${avg?`<span>하루 평균 ${won(avg)}</span>`:""}${nNew?`<button type="button" class="led-new" aria-pressed="${onlyNew}">미분류 ${nNew}건</button>`:""}</div>
       ${kinds.length?`<div class="led-kinds">${kinds.map(([k,t,s])=>`<button type="button" class="led-kind k-${k}" data-k="${k}" aria-pressed="${kind===k}">${t} ${won(s)}</button>`).join("")}</div>`:""}`;
     if(mode==="list")h+=Object.keys(by).sort().reverse().map(d=>dayHtml(d,by[d],m)).join("")||`<p class="cal-empty">이 달에는 기록이 없어요</p>`;
     else{
