@@ -933,7 +933,7 @@ html dialog.confirm-dlg .cf-btns button:focus-visible{outline:2px solid color-mi
   html:not([data-theme="dark"]) .headrow,html:not([data-theme="dark"]) .cab-foot{margin-left:12px}
   html:not([data-theme="dark"]) .quick-dock{left:22px}
 }
-/* ════ 속지: 다이어리 느낌 (점 모눈 · 부드러운 제본선 · 가름끈) ════ */
+/* ════ 속지: 다이어리 느낌 (점 모눈 · 부드러운 제본선) ════ */
 @media (max-width:760px){
   html:not([data-theme="dark"]) main{
     background:linear-gradient(to right,#efe7dc 0,#fbf6ef 6px,#f6efe6 12px,#e8ddd1 16px,rgba(90,60,48,.28) 18px) 0 0/18px calc(100% - 12px) no-repeat,var(--board)}
@@ -943,10 +943,6 @@ html dialog.confirm-dlg .cf-btns button:focus-visible{outline:2px solid color-mi
   .leaf-front,.leaf-under{
     background:linear-gradient(to right,rgba(90,60,48,.14),rgba(90,60,48,.04) 10px,transparent 26px),
 var(--bg)!important}
-  /* 가름끈(리본 책갈피) */
-  html:not([data-theme="dark"]) main::after{content:"";position:absolute;z-index:7;top:-6px;right:104px;width:11px;height:34px;pointer-events:none;
-    background:linear-gradient(90deg,rgba(0,0,0,.12),transparent 30%,rgba(255,255,255,.18) 55%,rgba(0,0,0,.1)),color-mix(in srgb,var(--cur,var(--accent)) 80%,#7a5a52);
-    clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);filter:drop-shadow(1px 2px 1.5px rgba(40,25,20,.25));transition:background-color .3s}
   html:not([data-theme="dark"]) .top{padding-right:20px}
 }
 /* 뒷줄 탭: 앞 7개 뒤로 반쯤 겹쳐서 오른쪽으로 살짝 나옴 */
