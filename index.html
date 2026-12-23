@@ -1178,6 +1178,7 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
       <input id="fTags" placeholder="예: 바다, 가족" aria-label="태그 직접 입력">
     </div>
     <label class="f" id="fDueWrap">목표 완료일<input type="date" id="fDue"></label>
+    <label class="f" id="fPwWrap" hidden>꿈 비밀번호 <span style="font-size:12px">— 이 비밀번호를 아는 사람만 볼 수 있어요</span><input id="fPw" type="password" inputmode="numeric" minlength="4" maxlength="20" autocomplete="off" placeholder="4자리 이상"></label>
     <label class="chk"><input type="checkbox" id="fPin">★ 맨 위에 고정</label>
     <div class="row dlg-foot">
       <span class="fmeta" id="fMeta"></span>
@@ -1231,6 +1232,15 @@ html:not([data-theme="dark"]) .calbtn{font-family:var(--mono);font-size:11px;bac
     <input id="keyIn" type="password" autocomplete="off" placeholder="접속 키" aria-label="접속 키" style="width:100%;margin:6px 0 4px">
     <p class="cf-msg" id="keyErr" hidden style="color:var(--c-todo)">접속 키가 맞지 않아요</p>
     <div class="cf-btns"><button type="button" class="ghost cf-no" id="keyLater">나중에</button><button type="submit" class="cf-yes" id="keyOk">확인</button></div>
+  </form>
+</dialog>
+<dialog id="pwdlg" class="confirm-dlg">
+  <form class="cf-box" id="pwForm" method="dialog">
+    <p class="cf-title">🔒 잠긴 꿈</p>
+    <p class="cf-msg">이 꿈을 쓸 때 넣은 비밀번호를 넣어 주세요.</p>
+    <input id="pwIn" type="password" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="비밀번호" aria-label="꿈 비밀번호" style="width:100%;margin:6px 0 4px">
+    <p class="cf-msg" id="pwErr" role="alert" hidden style="color:var(--c-todo)">이 꿈의 비밀번호가 아니에요</p>
+    <div class="cf-btns"><button type="button" class="ghost cf-no" id="pwNo">취소</button><button type="submit" class="cf-yes">열기</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -1320,11 +1330,46 @@ function locLinks(s){
 }
 /* LOC-LOGIC-END */
 const locBtns=s=>locLinks(s).map(([t,u])=>`<a class="ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`).join("");
-const noteBody=n=>({d:n.d,title:n.title,body:n.body,loc:n.loc||"",tags:n.tags,pin:!!n.pin,t:n.t,done:n.done||0,due:n.due||"",u:n.u||n.t});
+/* DREAM-LOCK-START */
+/* 꿈은 비밀번호로 암호화한 enc만 저장·전송. 푼 내용은 메모리(opened)에만 있음 */
+const LOCKED="🔒 잠긴 꿈", opened=new Map();   /* enc → {title,body,loc,tags} */
+let dreamPw="";
+const locked=n=>!!n.enc&&!opened.has(n.enc);
+async function dreamKey(pw){
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("thought-drawer-dream"),iterations:300000},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function seal(pw,{title,body,loc,tags}){
+  const iv=crypto.getRandomValues(new Uint8Array(12)), text={title,body,loc,tags};
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await dreamKey(pw),new TextEncoder().encode(JSON.stringify(text))));
+  const enc=btoa([...iv,...ct].map(b=>String.fromCharCode(b)).join(""));
+  opened.set(enc,text);return enc;
+}
+/* 비밀번호가 맞는 꿈만 풀고 개수를 돌려줌. 하나도 안 맞으면 지금 상태 그대로 */
+async function unlock(pw,list){
+  const key=await dreamKey(pw), got=[];
+  for(const n of list)if(n.enc)try{
+    const u=Uint8Array.from(atob(n.enc),c=>c.charCodeAt(0));
+    got.push([n.enc,JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12))))]);
+  }catch(e){}
+  if(got.length){opened.clear();got.forEach(([k,v])=>opened.set(k,v));dreamPw=pw}
+  return got.length;
+}
+const hideText=n=>n.enc?{...n,title:LOCKED,body:"",loc:"",tags:[]}:n;
+const showText=n=>n.enc?{...hideText(n),...opened.get(n.enc)}:n;
+/* DREAM-LOCK-END */
+function relock(){
+  if(!opened.size)return;
+  opened.clear();dreamPw="";notes=notes.map(showText);
+  if($("#vdlg").open&&notes.some(n=>n.id===viewId&&n.enc))$("#vdlg").close();
+  render();
+}
+const noteBody=x=>{const n=hideText(x);return {...plainBody(n),...(n.enc?{enc:n.enc}:{})}};
+const plainBody=n=>({d:n.d,title:n.title,body:n.body,loc:n.loc||"",tags:n.tags,pin:!!n.pin,t:n.t,done:n.done||0,due:n.due||"",u:n.u||n.t});
 function normNote(n,id){
   let d=typeof n.d==="string"?n.d:"log", tags=toArr(n.tags).map(String);
   if(d==="thanks"){d="dream";if(!tags.includes("감사"))tags.push("감사")}
-  return {id,d,title:String(n.title||""),body:String(n.body||""),loc:String(n.loc||""),tags,pin:!!n.pin,t:+n.t||Date.now(),u:+n.u||+n.t||Date.now(),done:+n.done||0,due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:""}}
+  return showText({id,enc:String(n.enc||""),d,title:String(n.title||""),body:String(n.body||""),loc:String(n.loc||""),tags,pin:!!n.pin,t:+n.t||Date.now(),u:+n.u||+n.t||Date.now(),done:+n.done||0,due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:""})}
 function sampleNotes(){
   const t=Date.now(), day=864e5;
   return [
@@ -1341,7 +1386,7 @@ function load(){
   try{const r=localStorage.getItem(KEY);if(r){notes=JSON.parse(r).map(n=>normNote(n,n.id));notes.forEach(n=>{if(!dmap[n.d])n.d=fbId()});return}}catch(e){}
   notes=[];
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(notes.map(hideText)))}catch(e){}}
 
 function setSync(t,err){const s=$("#sync");if(!s)return;s.textContent=t;s.classList.toggle("err",!!err);s.classList.toggle("ok",t==="동기화됨 ✓")}
 function enqueue(op){seq++;queue.push(op);setSync("저장 중…");flush()}
@@ -1523,7 +1568,7 @@ function render(){
   if(q&&!isDone)$("#sub").textContent="모든 카테고리에서 \""+query.trim()+"\" 검색 중 · "+list.length+"개";
   if(tagF)$("#sub").textContent="#"+tagF+" 태그 · "+list.length+"개 (메모의 #"+tagF+"를 다시 누르면 해제)";
   list.sort(isDone?(a,b)=>b.done-a.done:(a,b)=>(b.pin-a.pin)||b.u-a.u);   /* 최신 저장본이 맨 위 */   /* 최신 저장본이 맨 위 */
-  $("#pinnedWrap").innerHTML="";
+  $("#pinnedWrap").innerHTML=view==="dream"&&opened.size?`<button type="button" class="ghost" data-relock>🔒 꿈 다시 잠그기</button>`:"";
   $("#listWrap").innerHTML=list.length
     ?`<div class="grid">${list.map(card).join("")}</div>`
     :`<div class="empty">${loading?"공유 서랍을 불러오는 중이에요…":tagF?"이 서랍에는 #"+esc(tagF)+" 태그가 붙은 메모가 없어요.":q?"검색 결과가 없어요. 다른 단어로 찾아보세요.":isDone?"아직 완료한 메모가 없어요. 메모의 ✓ 완료를 누르면 여기로 와요.":"이 카테고리는 비어 있어요. 아래 입력창에 첫 메모를 넣어보세요."}</div>`;
@@ -1532,7 +1577,9 @@ function render(){
 }
 
 /* 편집 */
+const needPw=()=>$("#fDrawer").value==="dream"||notes.some(n=>n.id===editId&&n.enc);   /* 잠근 꿈은 다른 칸으로 옮겨도 잠긴 채로 */
 function syncDlg(){
+  $("#fPwWrap").hidden=!needPw();$("#fPw").required=needPw();
   const did=$("#fDrawer").value, d=dmap[did], cur=splitTags($("#fTags").value);
   const ts=tagsFor(did);cur.forEach(t=>{if(!ts.includes(t))ts.push(t)});
   $("#fTagPick").innerHTML=ts.map(t=>`<button type="button" data-pick="${esc(t)}" aria-pressed="${cur.includes(t)}">#${esc(t)}</button>`).join("");
@@ -1564,6 +1611,7 @@ function openDlg(id,text){
   $("#fTags").value=n?n.tags.join(", "):(tagF||"");
   $("#fDue").value=n?n.due:"";
   $("#fPin").checked=n?!!n.pin:false;
+  $("#fPw").value=dreamPw;
   $("#fMeta").textContent=n?("만든 날 "+fmt(n.t)+(n.u&&n.u-n.t>6e4?" · 고친 날 "+fmt(n.u):"")):"Ctrl+Enter로 바로 저장";
   if(!n&&!text){try{const dr=JSON.parse(localStorage.getItem(DRAFT)||"null");
     if(dr&&(dr.title||dr.body||dr.loc)){if(dmap[dr.d])$("#fDrawer").value=dr.d;$("#fTitle").value=dr.title||"";$("#fBody").value=dr.body||"";$("#fLoc").value=dr.loc||"";$("#fTags").value=dr.tags||"";setTimeout(()=>toast("쓰다 만 메모를 이어서 불러왔어요"),50)}}catch(e){}}
@@ -1572,9 +1620,23 @@ function openDlg(id,text){
   $("#dlg").showModal();
   $("#fTitle").focus();
 }
-$("#form").addEventListener("submit",e=>{
+let sealing=false;
+$("#form").addEventListener("submit",async e=>{
   const tags=splitTags($("#fTags").value), did=$("#fDrawer").value;
   const data={d:did,title:$("#fTitle").value.trim(),body:$("#fBody").value,loc:$("#fLoc").value.trim(),tags,due:dmap[did]&&dmap[did].track?$("#fDue").value:"",pin:$("#fPin").checked};
+  if(needPw()){
+    e.preventDefault();if(sealing)return;sealing=true;
+    const pw=$("#fPw").value;
+    try{
+      if(!await unlock(pw,notes)){
+        if(!confirm("처음 쓰는 비밀번호예요. '"+pw+"'(으)로 잠글까요?\n잊어버리면 이 꿈은 다시 볼 수 없어요."))return;
+        opened.clear();dreamPw=pw;
+      }
+      data.enc=await seal(pw,data);notes=notes.map(showText);
+    }catch(x){toast("꿈을 잠그지 못해 저장하지 않았어요");return}
+    finally{sealing=false}
+    $("#dlg").close();
+  }
   if(!editId){try{localStorage.removeItem(DRAFT)}catch(e){}}dlgSnap=null;setTimeout(backToView,0);
   if(editId){const n=notes.find(n=>n.id===editId);Object.assign(n,data,{u:Date.now()});dbPatch("/notes/"+n.id,noteBody(n));toast("수정했어요")}
   else{const t=Date.now(),n={id:newId("n"),pin:false,t,u:t,...data};notes.push(n);dbPut("/notes/"+n.id,noteBody(n));toast("서랍에 넣었어요")}
@@ -1583,23 +1645,25 @@ $("#form").addEventListener("submit",e=>{
 const DRAFT="thought-drawer-draft";
 let dlgSnap=null;
 const snapDlg=()=>JSON.stringify(["#fDrawer","#fTitle","#fBody","#fLoc","#fTags","#fDue"].map(x=>$(x).value).concat($("#fPin").checked));
-const dlgDirty=()=>editId&&dlgSnap!=null&&snapDlg()!==dlgSnap;
+const dlgDirty=()=>(editId||needPw())&&dlgSnap!=null&&snapDlg()!==dlgSnap;
 function saveDraft(){
-  if(editId)return;const dr={d:$("#fDrawer").value,title:$("#fTitle").value,body:$("#fBody").value,loc:$("#fLoc").value,tags:$("#fTags").value};
+  if(editId)return;
+  if(needPw()){try{localStorage.removeItem(DRAFT)}catch(e){}return}   /* 꿈은 잠기기 전 내용을 기기에 남기지 않음 */
+  const dr={d:$("#fDrawer").value,title:$("#fTitle").value,body:$("#fBody").value,loc:$("#fLoc").value,tags:$("#fTags").value};
   try{if(dr.title.trim()||dr.body.trim()||dr.loc.trim())localStorage.setItem(DRAFT,JSON.stringify(dr));else localStorage.removeItem(DRAFT)}catch(e){}
 }
 ["#fTitle","#fBody","#fLoc","#fTags"].forEach(x=>$(x).addEventListener("input",saveDraft));
 $("#fDrawer").addEventListener("change",saveDraft);
 function tryClose(){
   if(dlgDirty()&&!confirm("고친 내용을 저장하지 않고 닫을까요?"))return;
-  if(!editId&&($("#fTitle").value.trim()||$("#fBody").value.trim()||$("#fLoc").value.trim()))toast("쓰던 내용은 임시저장해 뒀어요");
+  if(!editId&&!needPw()&&($("#fTitle").value.trim()||$("#fBody").value.trim()||$("#fLoc").value.trim()))toast("쓰던 내용은 임시저장해 뒀어요");
   dlgSnap=null;$("#dlg").close();backToView();
 }
 $("#cancel").onclick=tryClose;
 /* 보기 종이: 읽기만, 수정은 위쪽 '수정' 버튼으로 */
 let viewId=null, viewReturn=null;
 function openView(id){
-  const n=notes.find(x=>x.id===id);if(!n)return;viewId=id;
+  const n=notes.find(x=>x.id===id);if(!n)return;if(locked(n)){askPw(id);return}viewId=id;
   const d=dmap[n.d]||{name:"",color:"--accent",icon:""}, v=$("#vdlg");
   v.style.setProperty("--c",`var(${d.color})`);
   $("#vCat").innerHTML=`${esc(d.name)}${koOf(d)?` <span class="ko">${koOf(d)}</span>`:""}`;
@@ -1613,6 +1677,18 @@ function openView(id){
   v.classList.remove("closing");if(!v.open)v.showModal();
   v.querySelector(".vpage").focus();
 }
+let pwId=null;
+function askPw(id){pwId=id;$("#pwIn").value="";$("#pwErr").hidden=true;$("#pwdlg").showModal();$("#pwIn").focus()}
+$("#pwNo").onclick=()=>$("#pwdlg").close();
+$("#pwForm").addEventListener("submit",async e=>{
+  e.preventDefault();const pw=$("#pwIn").value, id=pwId;if(!pw)return;
+  if(await unlock(pw,notes)){notes=notes.map(showText);render()}
+  const n=notes.find(x=>x.id===id);
+  if(n&&locked(n)){$("#pwErr").hidden=false;$("#pwIn").select();return}
+  $("#pwdlg").close();openView(id);
+});
+document.addEventListener("click",e=>{if(e.target.closest("[data-relock]"))relock()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("#dlg").open)relock()});   /* 앱을 벗어나면 다시 잠금 */
 function closeView(){const v=$("#vdlg");if(!v.open||v.classList.contains("closing"))return;v.classList.add("closing");setTimeout(()=>{v.close();v.classList.remove("closing")},210)}
 $("#vClose").onclick=closeView;
 $("#vdlg").addEventListener("cancel",e=>{e.preventDefault();closeView()});
@@ -1646,6 +1722,7 @@ document.addEventListener("keydown",e=>{
 
 function quickAdd(){
   const v=$("#qText").value.trim(); if(!v)return;
+  if($("#qDrawer").value==="dream"){$("#qMore").click();return}   /* 비밀번호를 넣어야 해서 자세히 쓰기로 */
   const qt=$("#qTag").value;
   const n={id:newId("n"),d:$("#qDrawer").value,title:v.length>30?v.slice(0,30)+"…":v,body:v.length>30?v:"",tags:qt?[qt]:[],pin:false,t:Date.now(),u:Date.now(),done:0,due:""};
   notes.push(n);dbPut("/notes/"+n.id,noteBody(n));
@@ -1893,7 +1970,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(
 /* 내보내기 / 불러오기 / 테마 */
 $("#exportBtn").onclick=()=>{
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,drawers:custom,notes,ledger:window.LED?LED.all():[]},null,2)],{type:"application/json"}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,drawers:custom,notes:notes.map(hideText),ledger:window.LED?LED.all():[]},null,2)],{type:"application/json"}));
   a.download="thought-drawer-"+new Date().toISOString().slice(0,10)+".json";a.click();
 };
 $("#importBtn").onclick=()=>$("#importFile").click();
